@@ -418,6 +418,27 @@ describe("GhosttyInputController", () => {
     controller.dispose();
   });
 
+  it("forwards a paste larger than the old pending cap without truncation", () => {
+    const text = "x".repeat(300 * 1024);
+    const onData = vi.fn<(bytes: Uint8Array) => boolean>(() => true);
+    const controller = new GhosttyInputController({
+      model: inputModel(),
+      input: new FakeTextArea() as unknown as HTMLTextAreaElement,
+      pointerTarget: new FakeElement() as unknown as HTMLElement,
+      cellSize: () => ({ width: 10, height: 20 }),
+      isMac: true,
+      onCopy: () => false,
+      onData,
+    });
+    try {
+      expect(controller.paste(text)).toBe(true);
+      expect(onData).toHaveBeenCalledOnce();
+      expect(new TextDecoder().decode(onData.mock.calls[0][0])).toBe(text);
+    } finally {
+      controller.dispose();
+    }
+  });
+
   it("routes keys and composed text back to the prompt after a native menu", () => {
     const input = new FakeTextArea();
     const onKeyDown = vi.fn(() => true);

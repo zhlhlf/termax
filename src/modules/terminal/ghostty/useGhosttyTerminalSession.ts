@@ -28,6 +28,7 @@ import { getWebGpuTerminalRuntime } from "./gpu/WebGpuTerminalRuntime";
 import { WebGpuTerminalSurface } from "./gpu/WebGpuTerminalSurface";
 import { GhosttyInputController } from "./input/GhosttyInputController";
 import { encodeTerminalSubmission } from "./input/terminalInputEncoding";
+import { PtyWriteQueue } from "./PtyWriteQueue";
 import type {
   WebGlTerminalSurface,
   WebGlTerminalSurfaceOptions,
@@ -43,9 +44,6 @@ type GhosttySessionFailure = {
 
 const DEFAULT_COLS = 80;
 const DEFAULT_ROWS = 24;
-const MAX_PENDING_INPUT_BYTES = 256 * 1024;
-const MAX_WRITE_BATCH_BYTES = 64 * 1024;
-
 type Callbacks = {
   onModel?: (model: GhosttyTerminalModelApi | null) => void;
   onError?: (error: GhosttySessionFailure | null) => void;
@@ -66,7 +64,7 @@ type GhosttySession = {
   pty: PtySession | null;
   ptyResize: PtyResizeScheduler;
   unsubscribeResizeInteraction: () => void;
-  writer: BoundedPtyWriter;
+  writer: PtyWriteQueue;
   container: HTMLDivElement | null;
   callbacks: Callbacks;
   visible: boolean;
@@ -307,9 +305,9 @@ export function clearGhosttySession(leafId: number): boolean {
 export function pasteIntoGhosttySession(leafId: number, text: string): boolean {
   const session = sessions.get(leafId);
   if (!session?.input) return false;
-  session.input.paste(text);
+  const accepted = session.input.paste(text);
   session.surface?.focus();
-  return true;
+  return accepted;
 }
 
 export function selectGhosttyViewport(leafId: number): boolean {
@@ -533,7 +531,7 @@ function ensureSession(
     pty: null,
     ptyResize,
     unsubscribeResizeInteraction,
-    writer: new BoundedPtyWriter((error) => {
+    writer: new PtyWriteQueue((error) => {
       console.error("[terax] Ghostty PTY write failed:", error);
     }),
     container: null,
@@ -1051,103 +1049,6 @@ function fontSpecKey(font: TerminalFontSpec): string {
     font.letterSpacing,
     font.weight,
   ].join("|");
-}
-
-class BoundedPtyWriter {
-  private readonly queue: Uint8Array[] = [];
-  private pty: PtySession | null = null;
-  private flushing = false;
-  private disposed = false;
-  pendingBytes = 0;
-
-  constructor(private readonly onError: (error: unknown) => void) {}
-
-  attach(pty: PtySession): void {
-    if (this.disposed) return;
-    this.pty = pty;
-    void this.flush();
-  }
-
-  detach(): void {
-    this.pty = null;
-  }
-
-  clear(): void {
-    this.queue.length = 0;
-    this.pendingBytes = 0;
-  }
-
-  enqueue(bytes: Uint8Array): boolean {
-    if (
-      this.disposed ||
-      bytes.byteLength === 0 ||
-      this.pendingBytes + bytes.byteLength > MAX_PENDING_INPUT_BYTES
-    ) {
-      return false;
-    }
-    this.queue.push(bytes);
-    this.pendingBytes += bytes.byteLength;
-    void this.flush();
-    return true;
-  }
-
-  dispose(): void {
-    this.disposed = true;
-    this.pty = null;
-    this.queue.length = 0;
-    this.pendingBytes = 0;
-  }
-
-  private async flush(): Promise<void> {
-    if (this.flushing || this.disposed || !this.pty) return;
-    this.flushing = true;
-    try {
-      while (!this.disposed && this.pty && this.queue.length > 0) {
-        const pty = this.pty;
-        const batch = this.takeBatch();
-        try {
-          await pty.write(batch);
-        } catch (error) {
-          this.onError(error);
-          return;
-        }
-      }
-    } finally {
-      this.flushing = false;
-      if (!this.disposed && this.pty && this.queue.length > 0) {
-        queueMicrotask(() => void this.flush());
-      }
-    }
-  }
-
-  private takeBatch(): Uint8Array {
-    let length = 0;
-    let count = 0;
-    while (count < this.queue.length) {
-      const nextLength = this.queue[count].byteLength;
-      if (count > 0 && length + nextLength > MAX_WRITE_BATCH_BYTES) break;
-      length += nextLength;
-      count += 1;
-      if (length >= MAX_WRITE_BATCH_BYTES) break;
-    }
-
-    if (count === 1) {
-      const single = this.queue.shift();
-      if (!single) return new Uint8Array(0);
-      this.pendingBytes -= single.byteLength;
-      return single;
-    }
-    const batch = new Uint8Array(length);
-    let offset = 0;
-    for (let index = 0; index < count; index += 1) {
-      const chunk = this.queue[index];
-      batch.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    this.queue.splice(0, count);
-    this.pendingBytes -= length;
-    return batch;
-  }
 }
 
 if (import.meta.hot) {

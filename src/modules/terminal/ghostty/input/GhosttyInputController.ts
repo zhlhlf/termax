@@ -131,7 +131,7 @@ export type GhosttyInputControllerOptions = {
   readonly input: HTMLTextAreaElement;
   readonly pointerTarget: HTMLElement;
   readonly cellSize: () => { width: number; height: number };
-  readonly onData: (bytes: Uint8Array) => void;
+  readonly onData: (bytes: Uint8Array) => boolean | undefined;
   readonly onCopy: () => boolean;
   readonly onPaste?: (text: string) => boolean;
   readonly onText?: (text: string) => boolean;
@@ -182,10 +182,10 @@ export class GhosttyInputController {
     });
   }
 
-  paste(text: string): void {
-    if (this.disposed || !text) return;
-    if (this.options.onPaste?.(text)) return;
-    this.emitText(
+  paste(text: string): boolean {
+    if (this.disposed || !text) return false;
+    if (this.options.onPaste?.(text)) return true;
+    return this.emitText(
       encodeTerminalPaste(text, this.options.model.modes().bracketedPaste),
       "paste",
       false,
@@ -555,16 +555,17 @@ export class GhosttyInputController {
     scrollToBottom = true,
     editableText = false,
     keyEvent?: KeyboardEvent,
-  ): void {
-    if (this.disposed) return;
+  ): boolean {
+    if (this.disposed) return false;
     const bytes = keyEvent
       ? this.encodeKeyDown(keyEvent, KEY_MAP[keyEvent.code])
       : this.encoder.encode(data);
     if (this.consumeDuplicate(bytes, deduplicate ? source : null, false))
-      return;
-    if (editableText && this.options.onText?.(data)) return;
+      return true;
+    if (editableText && this.options.onText?.(data)) return true;
     if (scrollToBottom) this.options.model.scrollToBottom();
-    if (bytes.byteLength > 0) this.options.onData(bytes);
+    if (bytes.byteLength === 0) return false;
+    return this.options.onData(bytes) !== false;
   }
 
   private sendInput(
