@@ -31,9 +31,10 @@ export const en = {
   "settings.general.terminal": "Terminal",
   "settings.general.renderer.title": "Terminal renderer",
   "settings.general.renderer.description":
-    "Automatic uses WebGPU with WebGL fallback. Choose WebGL for graphics compatibility. Applies to new terminals.",
+    "Automatic uses WebGL when available and falls back to the DOM renderer. Choose WebGL for speed or DOM for graphics compatibility. Applies to open terminals.",
   "settings.general.renderer.auto": "Automatic",
   "settings.general.renderer.webgl": "WebGL",
+  "settings.general.renderer.dom": "DOM",
   "settings.general.screenReader.title": "Screen reader support",
   "settings.general.screenReader.description":
     "Expose terminal output as accessible text. Page Up and Page Down browse history when the output region is focused.",

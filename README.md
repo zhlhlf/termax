@@ -41,7 +41,7 @@ Terax is a lightweight open-source terminal-first AI-native development environm
 > [!NOTE]
 > Over the past few months, most of my development time went into building [Zephium](https://zephium.app), a new browser-native work environment rebuilt for humans and agents.
 >
-> Terax is now returning to active development. A major **v0.9.0** update is already in progress, with some substantial architectural changes, including moving from **xterm.js to libghostty + WebGPU**.
+> Terax is now returning to active development. A major **v0.9.0** update is already in progress, with substantial terminal performance and architecture improvements.
 >
 > More updates soon.
 

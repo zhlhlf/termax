@@ -118,7 +118,7 @@ export type Preferences = {
   editorWordWrap: boolean;
   editorWordWrapColumn: number;
   showHeaderSearch: boolean;
-  terminalRenderer: "auto" | "webgl";
+  terminalRenderer: "auto" | "webgl" | "dom";
   terminalScreenReader: boolean;
   terminalCursorBlink: boolean;
   terminalCursorStyle: TerminalCursorStyle;
@@ -351,8 +351,7 @@ export async function loadPreferences(): Promise<Preferences> {
       get<number>(KEY_EDITOR_WORD_WRAP_COLUMN) ??
         DEFAULT_PREFERENCES.editorWordWrapColumn,
     ),
-    terminalRenderer:
-      get<string>(KEY_TERMINAL_RENDERER) === "webgl" ? "webgl" : "auto",
+    terminalRenderer: coerceTerminalRenderer(get<unknown>(KEY_TERMINAL_RENDERER)),
     terminalScreenReader: get<boolean>(KEY_TERMINAL_SCREEN_READER) === true,
     terminalCursorBlink:
       get<boolean>(KEY_TERMINAL_CURSOR_BLINK) ??
@@ -552,9 +551,15 @@ export async function setShowHeaderSearch(value: boolean): Promise<void> {
 }
 
 export async function setTerminalRenderer(
-  value: "auto" | "webgl",
+  value: "auto" | "webgl" | "dom",
 ): Promise<void> {
-  await writePref(KEY_TERMINAL_RENDERER, value === "webgl" ? "webgl" : "auto");
+  await writePref(KEY_TERMINAL_RENDERER, coerceTerminalRenderer(value));
+}
+
+export function coerceTerminalRenderer(
+  value: unknown,
+): "auto" | "webgl" | "dom" {
+  return value === "webgl" || value === "dom" ? value : "auto";
 }
 
 export async function setTerminalScreenReader(value: boolean): Promise<void> {

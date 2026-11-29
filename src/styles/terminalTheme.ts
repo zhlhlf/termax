@@ -1,9 +1,25 @@
 import { readTerminalTokens } from "@/styles/tokens";
 
+const TRANSPARENT_BACKGROUND = "rgba(0, 0, 0, 0)";
+
+export function terminalBackground(
+  base: string,
+  appAlphaOn: boolean,
+): string {
+  return appAlphaOn ? TRANSPARENT_BACKGROUND : base;
+}
+
+function appAlphaSurface(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.appAlpha === "on"
+  );
+}
+
 export function buildTerminalTheme() {
   const t = readTerminalTokens();
   return {
-    background: t.background,
+    background: terminalBackground(t.background, appAlphaSurface()),
     foreground: t.foreground,
     cursor: t.cursor,
     cursorAccent: t.cursorAccent,

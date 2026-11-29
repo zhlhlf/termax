@@ -244,7 +244,9 @@ export function GeneralSection() {
           <Select
             value={terminalRenderer}
             onValueChange={(value) =>
-              void setTerminalRenderer(value === "webgl" ? "webgl" : "auto")
+              void setTerminalRenderer(
+                value === "webgl" || value === "dom" ? value : "auto",
+              )
             }
           >
             <SelectTrigger className="h-8 w-36 text-[12px]">
@@ -256,6 +258,9 @@ export function GeneralSection() {
               </SelectItem>
               <SelectItem value="webgl">
                 {t("settings.general.renderer.webgl")}
+              </SelectItem>
+              <SelectItem value="dom">
+                {t("settings.general.renderer.dom")}
               </SelectItem>
             </SelectContent>
           </Select>

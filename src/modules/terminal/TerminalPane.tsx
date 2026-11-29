@@ -1,24 +1,17 @@
-import { useT } from "@/lib/i18n";
-import { usePreferencesStore } from "@/modules/settings/preferences";
 import type { TerminalSearchController } from "@/modules/terminal/search/TerminalSearchController";
 import { useTheme } from "@/modules/theme";
 import {
   forwardRef,
-  lazy,
   memo,
-  Suspense,
   useEffect,
   useImperativeHandle,
   useRef,
-  useState,
 } from "react";
-import type { TerminalBackendKind } from "./backend/contracts";
-import { resolvedTerminalBackend } from "./backend/selection";
-import { useGhosttyTerminalSession } from "./ghostty/useGhosttyTerminalSession";
 import {
   handleTerminalRightClick,
   shouldHandleTerminalRightClick,
 } from "./lib/terminalRightClick";
+import { useTerminalSession } from "./lib/useTerminalSession";
 
 export type TerminalPaneHandle = {
   write: (data: string) => void;
@@ -40,17 +33,8 @@ export type TerminalPaneProps = {
   onCwd?: (leafId: number, cwd: string) => void;
 };
 
-const TerminalAccessibleOutput = lazy(
-  () => import("./ghostty/TerminalAccessibleOutput"),
-);
-
-const GhosttyTerminalPane = memo(
-  forwardRef<
-    TerminalPaneHandle,
-    TerminalPaneProps & {
-      backend: Extract<TerminalBackendKind, `ghostty-${string}`>;
-    }
-  >(function GhosttyTerminalPane(
+export const TerminalPane = memo(
+  forwardRef<TerminalPaneHandle, TerminalPaneProps>(function TerminalPane(
     {
       leafId,
       visible,
@@ -59,19 +43,13 @@ const GhosttyTerminalPane = memo(
       onSearchReady,
       onExit,
       onCwd,
-      backend,
     },
     ref,
   ) {
-    const t = useT();
-    const screenReader = usePreferencesStore(
-      (state) => state.terminalScreenReader,
-    );
     const containerRef = useRef<HTMLDivElement>(null);
     const { resolvedMode, activeTheme } = useTheme();
-    const session = useGhosttyTerminalSession({
+    const session = useTerminalSession({
       leafId,
-      backend,
       container: containerRef,
       visible,
       focused,
@@ -94,10 +72,7 @@ const GhosttyTerminalPane = memo(
       const handlePointerDown = (event: PointerEvent) => {
         if (
           event.button !== 2 ||
-          !shouldHandleTerminalRightClick(
-            event,
-            session.model?.modes().mouseTracking ?? false,
-          )
+          !shouldHandleTerminalRightClick(event, session.mouseTracking())
         )
           return;
         event.preventDefault();
@@ -112,7 +87,7 @@ const GhosttyTerminalPane = memo(
         target.removeEventListener("pointerdown", handlePointerDown, true);
         target.removeEventListener("contextmenu", handleContextMenu);
       };
-    }, [leafId, session.model]);
+    }, [leafId, session]);
 
     useImperativeHandle(
       ref,
@@ -127,67 +102,15 @@ const GhosttyTerminalPane = memo(
 
     return (
       <div
+        data-terax-terminal-surface=""
         className="zoom-exempt relative h-full w-full overflow-hidden"
         style={{
           visibility: visible ? "visible" : "hidden",
           pointerEvents: visible ? "auto" : "none",
         }}
-        data-terminal-backend={backend}
       >
         <div ref={containerRef} className="absolute inset-0" />
-        {screenReader && session.model && (
-          <Suspense fallback={null}>
-            <TerminalAccessibleOutput
-              model={session.model}
-              visible={visible}
-              focused={focused}
-              onExit={session.focus}
-            />
-          </Suspense>
-        )}
-        {session.error && (
-          <div
-            role="alert"
-            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background p-6 text-center text-sm"
-          >
-            <strong>
-              {session.error.kind === "renderer"
-                ? t("terminal.error.display")
-                : t("terminal.error.start")}
-            </strong>
-            <p className="max-w-md break-words text-muted-foreground">
-              {session.error.message}
-            </p>
-            {session.error.kind === "renderer" && (
-              <p className="text-muted-foreground">
-                {t("terminal.error.preserved")}
-              </p>
-            )}
-            <button
-              type="button"
-              className="rounded-md border px-3 py-1.5 hover:bg-accent focus-visible:outline-2"
-              onClick={session.retry}
-            >
-              {session.error.kind === "renderer"
-                ? t("terminal.error.retryDisplay")
-                : t("terminal.error.retry")}
-            </button>
-          </div>
-        )}
       </div>
     );
   }),
-);
-
-export const TerminalPane = memo(
-  forwardRef<TerminalPaneHandle, TerminalPaneProps>(
-    function TerminalPane(props, ref) {
-      const [backend] = useState(() =>
-        usePreferencesStore.getState().terminalRenderer === "webgl"
-          ? ("ghostty-webgl" as const)
-          : resolvedTerminalBackend(),
-      );
-      return <GhosttyTerminalPane ref={ref} {...props} backend={backend} />;
-    },
-  ),
 );

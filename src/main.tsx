@@ -1,8 +1,10 @@
+import "@xterm/xterm/css/xterm.css";
 import "./styles/globals.css";
 
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import ReactDOM from "react-dom/client";
+import { ensureMonoFontsLoaded } from "@/lib/fonts";
 import { usePreferencesStore } from "@/modules/settings/preferences";
 import App from "./app/App";
 import { initLaunchDir } from "./lib/launchDir";
@@ -25,6 +27,7 @@ await invoke("pty_close_all").catch(() => {});
 
 // Seed before first paint so default tab mounts at target cwd (no flicker).
 await initLaunchDir();
+await ensureMonoFontsLoaded();
 void usePreferencesStore.getState().init().catch(console.error);
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

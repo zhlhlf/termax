@@ -36,9 +36,10 @@ export const zhCN: Record<keyof typeof en, string> = {
   "settings.general.terminal": "终端",
   "settings.general.renderer.title": "终端渲染器",
   "settings.general.renderer.description":
-    "「自动」优先使用 WebGPU，回退到 WebGL。为图形兼容性可强制选择 WebGL。对新终端生效。",
+    "「自动」优先使用 WebGL，不可用时回退到 DOM。WebGL 更快，DOM 兼容性更好。对已打开的终端生效。",
   "settings.general.renderer.auto": "自动",
   "settings.general.renderer.webgl": "WebGL",
+  "settings.general.renderer.dom": "DOM",
   "settings.general.screenReader.title": "屏幕阅读器支持",
   "settings.general.screenReader.description":
     "将终端输出暴露为无障碍文本。当输出区域获得焦点时，可用 Page Up / Page Down 浏览历史。",

@@ -26,7 +26,7 @@ IDs start at 1 and monotonically increase; they are never reused so the frontend
 3. **Waiter** - waits for the child process to exit, drains the flusher, and emits the exit code.
 
 Output delivery is lossless and credit-based. The frontend acknowledges a
-chunk only after Ghostty has synchronously parsed it.
+chunk only after xterm has parsed it.
 Native pending plus in-flight data is capped at 2 MiB, and at most two chunks
 may be in flight. When either limit is reached, the reader stops draining the
 PTY and lets the operating system apply backpressure. No terminal bytes or

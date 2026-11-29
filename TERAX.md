@@ -4,7 +4,7 @@ Terax loads this file from the repository root as project memory. It is also the
 
 ## Project
 
-**Terax** is an open-source terminal emulator. It uses a Tauri 2 + Rust backend with `portable-pty`, and a React 19 + TypeScript frontend backed by libghostty-vt with WebGPU rendering and a WebGL fallback.
+**Terax** is an open-source terminal emulator. It uses a Tauri 2 + Rust backend with `portable-pty`, and a React 19 + TypeScript frontend backed by xterm.js with WebGL acceleration and a DOM fallback.
 
 - Bundle id: `app.zhlhlf.terax`
 - Package manager: pnpm
@@ -46,7 +46,7 @@ Shells are native. Terax does not inject profiles or wrapper scripts. `shell_ini
 ### Frontend
 
 - `app/`: workspace composition, tabs, panes, command handling, global shortcuts.
-- `modules/terminal/`: Ghostty VT models, rendering, PTY transport, and tab lifecycle.
+- `modules/terminal/`: xterm sessions, renderer pool, PTY transport, and tab lifecycle.
 - `modules/editor/`: CodeMirror editor stack, buffers, formatting, themes, and LSP integration.
 - `modules/settings/`: settings app and persistence.
 - `modules/markdown/`: preview rendering.

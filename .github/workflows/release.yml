@@ -227,9 +227,7 @@ jobs:
             if (-not (Test-Path $source)) { throw "Missing portable input: $source" }
             Copy-Item $source $stage -Force
           }
-          Copy-Item packages/ghostty-core/adapted/LICENSE.ghostty "$stage/licenses/terminal/ghostty.txt"
-          Copy-Item packages/ghostty-core/adapted/LICENSE.restty "$stage/licenses/terminal/restty.txt"
-          Copy-Item src/modules/terminal/ghostty/webgl/LICENSE.xterm-js "$stage/licenses/terminal/xterm-js.txt"
+          Copy-Item src-tauri/licenses/xterm.txt "$stage/licenses/terminal/xterm.txt"
 
           # Compress-Archive writes OS separators, which is not the ZIP spec, so
           # build the archive entry by entry with forward slashes.
