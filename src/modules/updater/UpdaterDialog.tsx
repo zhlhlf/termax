@@ -18,11 +18,11 @@ type DistroKey = "arch" | "debian" | "fedora";
 function distroCommand(key: DistroKey, version: string): string {
   switch (key) {
     case "arch":
-      return "yay -S termax-bin";
+      return "yay -S terax-bin";
     case "debian":
-      return `sudo apt install ./Termax_${version}_amd64.deb`;
+      return `sudo apt install ./Terax_${version}_amd64.deb`;
     case "fedora":
-      return `sudo dnf install ./Termax-${version}-1.x86_64.rpm`;
+      return `sudo dnf install ./Terax-${version}-1.x86_64.rpm`;
   }
 }
 

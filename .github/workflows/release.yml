@@ -233,7 +233,7 @@ jobs:
           # build the archive entry by entry with forward slashes.
           Add-Type -AssemblyName System.IO.Compression
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $zip = "Termax_${version}_x64-portable.zip"
+          $zip = "Terax_${version}_x64-portable.zip"
           $base = (Get-Item -LiteralPath $stage).FullName
           $separator = [System.IO.Path]::DirectorySeparatorChar
           $slash = [System.IO.Path]::AltDirectorySeparatorChar

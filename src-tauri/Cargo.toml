@@ -1,7 +1,7 @@
 [package]
 name = "terax"
-version = "0.9.0-beta"
-description = "Termax — an open-source AI-native terminal emulator"
+version = "1.0.0"
+description = "Terax - an open-source terminal emulator"
 authors = ["zhlhlf"]
 license = "Apache-2.0"
 edition = "2021"
@@ -13,7 +13,7 @@ default-members = [".", "crates/terax-cli", "crates/terax-control-protocol"]
 resolver = "2"
 
 [workspace.package]
-version = "0.9.0-beta"
+version = "1.0.0"
 edition = "2021"
 license = "Apache-2.0"
 

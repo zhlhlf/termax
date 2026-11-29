@@ -464,7 +464,7 @@ export const LANGUAGES: LanguageDefinition[] = [
       ),
   },
   {
-    name: "Termax Theme",
+    name: "Terax Theme",
     extensions: ["terax-theme"],
     loader: async () => {
       const [{ json }, { colorSwatches }] = await Promise.all([

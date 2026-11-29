@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { SectionHeader } from "../components/SectionHeader";
 
 const REPO_URL = "https://github.com/zhlhlf/termax";
-const WEBSITE = "https://termax.app";
+const WEBSITE = "https://terax.app";
 
 const PLATFORM_LABEL: Record<string, string> = {
   macos: "macOS",
@@ -24,7 +24,7 @@ const PLATFORM_LABEL: Record<string, string> = {
 export function AboutSection() {
   const t = useT();
   const [version, setVersion] = useState("");
-  const [name, setName] = useState("Termax");
+  const [name, setName] = useState("Terax");
   const [build, setBuild] = useState("");
   const { status, check, install } = useUpdater({ autoCheck: false });
   const checking = status.kind === "checking";
@@ -124,7 +124,7 @@ export function AboutSection() {
             className="inline-flex items-center gap-1.5 rounded-md text-[12px] underline-offset-2 hover:text-foreground hover:underline"
           >
             <HugeiconsIcon icon={Globe02Icon} size={12} strokeWidth={1.75} />
-            termax.app
+            terax.app
           </button>
         </dd>
       </dl>
