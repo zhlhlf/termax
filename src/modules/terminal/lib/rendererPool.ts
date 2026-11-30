@@ -1015,7 +1015,7 @@ export function applyLetterSpacing(spacing: number): void {
   }
 }
 
-export function applyTerminalFont(font: RendererFont): void {
+export function applyTerminalFont(font: RendererFont, force = false): void {
   const next = {
     fontFamily: resolveFontFamily(font.fontFamily),
     fontWeight: font.fontWeight,
@@ -1023,6 +1023,13 @@ export function applyTerminalFont(font: RendererFont): void {
   };
   configuredFont = next;
   for (const slot of slots) {
+    if (force && slot.term.options.fontFamily === next.fontFamily) {
+      slot.term.options.fontFamily = "monospace";
+      slot.term.options.fontFamily = next.fontFamily;
+      slot.term.clearTextureAtlas();
+      refitSlot(slot);
+      continue;
+    }
     let refit = false;
     if (slot.term.options.fontFamily !== next.fontFamily) {
       slot.term.options.fontFamily = next.fontFamily;

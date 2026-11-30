@@ -1,4 +1,8 @@
-import { ensureMonoFontsLoaded } from "@/lib/fonts";
+import {
+  ensureImportedFontsLoaded,
+  ensureMonoFontsLoaded,
+  TERMINAL_FONT_READY_EVENT,
+} from "@/lib/fonts";
 import { usePreferencesStore } from "@/modules/settings/preferences";
 import type { TerminalSearchController } from "@/modules/terminal/search/TerminalSearchController";
 import { invoke } from "@tauri-apps/api/core";
@@ -23,10 +27,10 @@ import {
   applyCursorBlink,
   applyCursorStyle,
   applyLetterSpacing,
+  applyTheme as applyPoolTheme,
   applyScreenReader,
   applyScrollback,
   applyTerminalFont,
-  applyTheme as applyPoolTheme,
   applyWebglPreference,
   configureRendererPool,
   discardRetainedSlot,
@@ -692,12 +696,27 @@ export function useTerminalSession({
 
   const { fontFamily, fontWeight, fontSize } = useTerminalFont();
   const zoomLevel = usePreferencesStore((state) => state.zoomLevel);
+  const importedFonts = usePreferencesStore(
+    (state) => state.terminalImportedFonts,
+  );
+  useEffect(() => {
+    void ensureImportedFontsLoaded(importedFonts);
+  }, [importedFonts]);
   useLayoutEffect(() => {
-    applyTerminalFont({
-      fontFamily,
-      fontWeight,
-      fontSize: Math.max(4, Math.round(fontSize * zoomLevel)),
-    });
+    const apply = (force = false) =>
+      applyTerminalFont(
+        {
+          fontFamily,
+          fontWeight,
+          fontSize: Math.max(4, Math.round(fontSize * zoomLevel)),
+        },
+        force,
+      );
+    apply();
+    const onFontReady = () => apply(true);
+    window.addEventListener(TERMINAL_FONT_READY_EVENT, onFontReady);
+    return () =>
+      window.removeEventListener(TERMINAL_FONT_READY_EVENT, onFontReady);
   }, [fontFamily, fontWeight, fontSize, zoomLevel]);
 
   const letterSpacing = usePreferencesStore(

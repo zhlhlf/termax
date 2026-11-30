@@ -1,5 +1,6 @@
-﻿import type { KeyBinding, ShortcutId } from "@/modules/shortcuts/shortcuts";
-import { DEFAULT_LANGUAGE, type Language } from "@/lib/i18n";
+﻿import { DEFAULT_LANGUAGE, type Language } from "@/lib/i18n";
+import { coerceImportedFonts, type ImportedFont } from "@/lib/importedFonts";
+import type { KeyBinding, ShortcutId } from "@/modules/shortcuts/shortcuts";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { LazyStore } from "@tauri-apps/plugin-store";
 
@@ -124,6 +125,7 @@ export type Preferences = {
   terminalCursorStyle: TerminalCursorStyle;
   terminalFontFamily: string;
   terminalFontWeight: string;
+  terminalImportedFonts: ImportedFont[];
   terminalShell: string;
   terminalLetterSpacing: number;
   terminalFontSize: number;
@@ -194,6 +196,7 @@ const KEY_TERMINAL_CURSOR_BLINK = "terminalCursorBlink";
 const KEY_TERMINAL_CURSOR_STYLE = "terminalCursorStyle";
 const KEY_TERMINAL_FONT_FAMILY = "terminalFontFamily";
 const KEY_TERMINAL_FONT_WEIGHT = "terminalFontWeight";
+const KEY_TERMINAL_IMPORTED_FONTS = "terminalImportedFonts";
 const KEY_TERMINAL_SHELL = "terminalShell";
 const KEY_TERMINAL_LETTER_SPACING = "terminalLetterSpacing";
 const KEY_TERMINAL_FONT_SIZE = "terminalFontSize";
@@ -263,6 +266,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   terminalCursorStyle: "bar",
   terminalFontFamily: "",
   terminalFontWeight: "normal",
+  terminalImportedFonts: [],
   terminalShell: "",
   terminalLetterSpacing: 0,
   terminalFontSize: TERMINAL_FONT_SIZE_DEFAULT,
@@ -365,6 +369,9 @@ export async function loadPreferences(): Promise<Preferences> {
     terminalFontWeight: coerceFontWeight(
       get<string>(KEY_TERMINAL_FONT_WEIGHT) ??
         DEFAULT_PREFERENCES.terminalFontWeight,
+    ),
+    terminalImportedFonts: coerceImportedFonts(
+      get<unknown>(KEY_TERMINAL_IMPORTED_FONTS),
     ),
     terminalShell:
       get<string>(KEY_TERMINAL_SHELL) ?? DEFAULT_PREFERENCES.terminalShell,
@@ -595,6 +602,10 @@ export async function setTerminalFontWeight(value: string): Promise<void> {
   await writePref(KEY_TERMINAL_FONT_WEIGHT, coerceFontWeight(value));
 }
 
+export async function setTerminalImportedFonts(value: unknown): Promise<void> {
+  await writePref(KEY_TERMINAL_IMPORTED_FONTS, coerceImportedFonts(value));
+}
+
 export async function setTerminalShell(value: string): Promise<void> {
   await writePref(KEY_TERMINAL_SHELL, value.trim());
 }
@@ -726,6 +737,7 @@ export async function onPreferencesChange(
     [KEY_TERMINAL_CURSOR_STYLE]: "terminalCursorStyle",
     [KEY_TERMINAL_FONT_FAMILY]: "terminalFontFamily",
     [KEY_TERMINAL_FONT_WEIGHT]: "terminalFontWeight",
+    [KEY_TERMINAL_IMPORTED_FONTS]: "terminalImportedFonts",
     [KEY_TERMINAL_SHELL]: "terminalShell",
     [KEY_TERMINAL_LETTER_SPACING]: "terminalLetterSpacing",
     [KEY_TERMINAL_FONT_SIZE]: "terminalFontSize",
@@ -763,4 +775,3 @@ export async function onPreferencesChange(
     unsubEvent();
   };
 }
-

@@ -1,12 +1,21 @@
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import {
+  BUNDLED_MONO_FONT_FAMILY,
+  importLocalFontFile,
+  listInstalledMonoFontFamilies,
+} from "@/lib/fonts";
 import {
   LANGUAGE_LABELS,
   LANGUAGES,
@@ -14,6 +23,7 @@ import {
   type TranslationKey,
   useT,
 } from "@/lib/i18n";
+import { type ImportedFont, mergeImportedFont } from "@/lib/importedFonts";
 import { cn } from "@/lib/utils";
 import { usePreferencesStore } from "@/modules/settings/preferences";
 import type { ThemePref } from "@/modules/settings/store";
@@ -29,11 +39,12 @@ import {
   setTerminalFontFamily,
   setTerminalFontSize,
   setTerminalFontWeight,
+  setTerminalImportedFonts,
   setTerminalLetterSpacing,
-  setTerminalScrollback,
-  setTerminalShell,
   setTerminalRenderer,
   setTerminalScreenReader,
+  setTerminalScrollback,
+  setTerminalShell,
   setZoomLevel,
   TERMINAL_FONT_SIZES,
   TERMINAL_SCROLLBACK_PRESETS,
@@ -47,7 +58,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { invoke } from "@tauri-apps/api/core";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SectionHeader } from "../components/SectionHeader";
 import { SettingRow } from "../components/SettingRow";
 
@@ -99,6 +110,9 @@ export function GeneralSection() {
   const terminalCursorStyle = usePreferencesStore((s) => s.terminalCursorStyle);
   const terminalFontFamily = usePreferencesStore((s) => s.terminalFontFamily);
   const terminalFontWeight = usePreferencesStore((s) => s.terminalFontWeight);
+  const terminalImportedFonts = usePreferencesStore(
+    (s) => s.terminalImportedFonts,
+  );
   const terminalShell = usePreferencesStore((s) => s.terminalShell);
   const [shells, setShells] = useState<ShellInfo[]>([]);
   const [wslDistros, setWslDistros] = useState<{ name: string }[]>([]);
@@ -202,7 +216,6 @@ export function GeneralSection() {
           </SelectContent>
         </Select>
       </SettingRow>
-
 
       <div className="flex flex-col gap-2">
         <Label>{t("settings.general.zoom")}</Label>
@@ -310,9 +323,20 @@ export function GeneralSection() {
             </SelectContent>
           </Select>
         </SettingRow>
-        <FontFamilyInput
+        <FontFamilyPicker
           value={terminalFontFamily}
+          importedFonts={terminalImportedFonts}
           onCommit={(v) => void setTerminalFontFamily(v)}
+        />
+        <FontFileImport
+          canRestore={terminalFontFamily !== ""}
+          onImport={async (font) => {
+            await setTerminalImportedFonts(
+              mergeImportedFont(terminalImportedFonts, font),
+            );
+            await setTerminalFontFamily(font.family);
+          }}
+          onRestore={() => void setTerminalFontFamily("")}
         />
         <SettingRow
           title={t("settings.general.fontWeight.title")}
@@ -534,44 +558,214 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
-function FontFamilyInput({
+const AUTO_FONT_VALUE = "__auto__";
+const CUSTOM_FONT_VALUE = "__custom__";
+
+function FontFamilyPicker({
   value,
+  importedFonts,
   onCommit,
 }: {
   value: string;
+  importedFonts: ImportedFont[];
   onCommit: (v: string) => void;
 }) {
   const t = useT();
+  const [systemFonts] = useState(() => listInstalledMonoFontFamilies());
+  const [customRequested, setCustomRequested] = useState(false);
   const [draft, setDraft] = useState(value);
+
+  const known = useMemo(
+    () =>
+      new Set<string>([
+        "",
+        BUNDLED_MONO_FONT_FAMILY,
+        ...importedFonts.map((font) => font.family),
+        ...systemFonts,
+      ]),
+    [importedFonts, systemFonts],
+  );
 
   useEffect(() => {
     setDraft(value);
   }, [value]);
+
+  useEffect(() => {
+    if (known.has(value)) setCustomRequested(false);
+  }, [known, value]);
+
+  const isCustom = customRequested || (value !== "" && !known.has(value));
+  const selected =
+    value === "" ? AUTO_FONT_VALUE : isCustom ? CUSTOM_FONT_VALUE : value;
+
+  const onSelect = (next: string) => {
+    if (next === AUTO_FONT_VALUE) {
+      setCustomRequested(false);
+      onCommit("");
+      return;
+    }
+    if (next === CUSTOM_FONT_VALUE) {
+      setCustomRequested(true);
+      return;
+    }
+    setCustomRequested(false);
+    onCommit(next);
+  };
 
   // Commit (and trim) only on blur/Enter so a trailing space can be typed
   // mid-edit, e.g. "JetBrains Mono ".
   const commit = () => {
     const next = draft.trim();
     if (next !== draft) setDraft(next);
+    if (next === "") setCustomRequested(false);
     if (next !== value) onCommit(next);
   };
 
   return (
+    <>
+      <SettingRow
+        title={t("settings.general.fontFamily.title")}
+        description={t("settings.general.fontFamily.description")}
+      >
+        <Select value={selected} onValueChange={onSelect}>
+          <SelectTrigger size="sm" className="h-8 w-44 text-[12px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={AUTO_FONT_VALUE}>
+              {t("settings.general.fontFamily.auto")}
+            </SelectItem>
+            <SelectItem value={BUNDLED_MONO_FONT_FAMILY}>
+              {t("settings.general.fontFamily.bundled")}
+            </SelectItem>
+            {importedFonts.length > 0 ? (
+              <SelectGroup>
+                <SelectLabel>
+                  {t("settings.general.fontFamily.importedGroup")}
+                </SelectLabel>
+                {importedFonts.map((font) => (
+                  <SelectItem key={font.family} value={font.family}>
+                    {font.family}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ) : null}
+            {systemFonts.length > 0 ? (
+              <SelectGroup>
+                <SelectLabel>
+                  {t("settings.general.fontFamily.systemGroup")}
+                </SelectLabel>
+                {systemFonts.map((font) => (
+                  <SelectItem key={font} value={font}>
+                    {font}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ) : null}
+            <SelectItem value={CUSTOM_FONT_VALUE}>
+              {t("settings.general.fontFamily.custom")}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </SettingRow>
+      {isCustom ? (
+        <SettingRow
+          title={t("settings.general.fontFamily.customTitle")}
+          description={t("settings.general.fontFamily.customDescription")}
+        >
+          <input
+            type="text"
+            value={draft}
+            placeholder={t("settings.general.fontFamily.placeholder")}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+            className="h-8 w-48 rounded-md border border-border bg-background px-2.5 text-[12px] outline-none focus:border-foreground/40"
+          />
+        </SettingRow>
+      ) : null}
+    </>
+  );
+}
+
+function FontFileImport({
+  canRestore,
+  onImport,
+  onRestore,
+}: {
+  canRestore: boolean;
+  onImport: (font: ImportedFont) => Promise<void>;
+  onRestore: () => void;
+}) {
+  const t = useT();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    setImporting(true);
+    setFailed(false);
+    try {
+      const font = await importLocalFontFile(file);
+      await onImport(font);
+    } catch {
+      setFailed(true);
+    } finally {
+      setImporting(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  return (
     <SettingRow
-      title={t("settings.general.fontFamily.title")}
-      description={t("settings.general.fontFamily.description")}
+      title={t("settings.general.fonts.title")}
+      description={t("settings.general.fonts.description")}
     >
-      <input
-        type="text"
-        value={draft}
-        placeholder={t("settings.general.fontFamily.placeholder")}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
-        className="h-8 w-48 rounded-md border border-border bg-background px-2.5 text-[12px] outline-none focus:border-foreground/40"
-      />
+      <div className="flex flex-col items-end gap-1">
+        <div className="flex items-center gap-1.5">
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
+            className="hidden"
+            onChange={(event) => void onFile(event.target.files?.[0])}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={importing}
+            onClick={() => {
+              setFailed(false);
+              inputRef.current?.click();
+            }}
+          >
+            {importing ? (
+              <>
+                <Spinner className="size-3" />
+                {t("settings.general.fonts.importing")}
+              </>
+            ) : (
+              t("settings.general.fonts.import")
+            )}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!canRestore || importing}
+            onClick={onRestore}
+          >
+            {t("settings.general.fonts.restore")}
+          </Button>
+        </div>
+        {failed ? (
+          <span className="text-[10px] text-destructive">
+            {t("settings.general.fonts.failed")}
+          </span>
+        ) : null}
+      </div>
     </SettingRow>
   );
 }
