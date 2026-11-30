@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MOD_PROP } from "@/lib/platform";
 import {
   getBindingTokens,
   type KeyBinding,
   matchBinding,
-  SHORTCUTS,
   tabDefaultBindings,
 } from "./shortcuts";
 
@@ -141,13 +139,4 @@ describe("SHORTCUTS registry", () => {
     expect(tabDefaultBindings("w", true)).toEqual([{ alt: true, key: "w" }]);
   });
 
-  it("binds Mod+S to editor.save", () => {
-    const save = SHORTCUTS.find((s) => s.id === "editor.save");
-    expect(save).toBeDefined();
-    expect(save!.defaultBindings).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ key: "s", [MOD_PROP]: true }),
-      ]),
-    );
-  });
 });

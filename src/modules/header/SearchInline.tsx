@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/i18n";
 import { KEY_SEP } from "@/lib/platform";
-import type { EditorPaneHandle } from "@/modules/editor";
 import { usePreferencesStore } from "@/modules/settings/preferences";
 import { getBindingTokens, SHORTCUTS } from "@/modules/shortcuts/shortcuts";
 import type { TerminalSearchController } from "@/modules/terminal/search/TerminalSearchController";
@@ -27,12 +26,6 @@ const TERM_DECORATIONS = {
 
 export type SearchTarget =
   | { kind: "terminal"; addon: TerminalSearchController; focus: () => void }
-  | { kind: "editor"; handle: EditorPaneHandle; focus: () => void }
-  | {
-      kind: "git-history";
-      handle: { setQuery: (q: string) => void; clearQuery: () => void };
-      focus: () => void;
-    }
   | null;
 
 export type SearchInlineHandle = { focus: () => void };
@@ -70,10 +63,7 @@ export const SearchInline = forwardRef<SearchInlineHandle, Props>(
       return tokens.join(KEY_SEP);
     }, [userShortcuts]);
 
-    const baseLabel =
-      target?.kind === "git-history"
-        ? t("header.search.gitLabel")
-        : t("header.search.label");
+    const baseLabel = t("header.search.label");
 
     const placeholder = useMemo(() => {
       return shortcutText ? `${baseLabel} (${shortcutText})` : baseLabel;
@@ -96,8 +86,7 @@ export const SearchInline = forwardRef<SearchInlineHandle, Props>(
 
     const clearTarget = useCallback(() => {
       if (!target) return;
-      if (target.kind === "terminal") target.addon.clearDecorations();
-      else target.handle.clearQuery();
+      target.addon.clearDecorations();
     }, [target]);
 
     const restoreTargetFocus = useCallback(() => {
@@ -105,36 +94,26 @@ export const SearchInline = forwardRef<SearchInlineHandle, Props>(
       target.focus();
     }, [target]);
 
-    // Target switched (terminal ↔ editor) or removed → drop highlights.
+    // Target switched or removed → drop highlights.
     useEffect(() => clearTarget, [clearTarget]);
 
     const applyIncremental = (next: string) => {
       if (!target) return;
-      if (target.kind === "terminal") {
-        if (next) {
-          target.addon.findNext(next, {
-            incremental: true,
-            decorations: TERM_DECORATIONS,
-          });
-        } else {
-          target.addon.clearDecorations();
-        }
+      if (next) {
+        target.addon.findNext(next, {
+          incremental: true,
+          decorations: TERM_DECORATIONS,
+        });
       } else {
-        target.handle.setQuery(next);
+        target.addon.clearDecorations();
       }
     };
 
     const findDirection = (forward: boolean) => {
       if (!target || !q) return;
-      if (target.kind === "terminal") {
-        const opts = { decorations: TERM_DECORATIONS };
-        if (forward) target.addon.findNext(q, opts);
-        else target.addon.findPrevious(q, opts);
-      } else if (target.kind === "editor") {
-        if (forward) target.handle.findNext();
-        else target.handle.findPrevious();
-      }
-      // git-history: the list filters live; Enter has no next/prev semantics.
+      const opts = { decorations: TERM_DECORATIONS };
+      if (forward) target.addon.findNext(q, opts);
+      else target.addon.findPrevious(q, opts);
     };
 
     return (

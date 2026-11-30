@@ -4,7 +4,6 @@ export const claude: Theme = {
   id: "claude",
   name: "Claude",
   description: "Warm clay accent on paper.",
-  editorTheme: { dark: "copilot", light: "github-light" },
   variants: {
     dark: {
       colors: {

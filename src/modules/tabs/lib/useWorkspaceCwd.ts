@@ -14,24 +14,21 @@ export function useWorkspaceCwd(
   const lastTerminalCwd = useRef<string | null>(null);
 
   useEffect(() => {
-    if (activeTab?.kind === "terminal" && activeTab.cwd) {
+    if (activeTab?.cwd) {
       lastTerminalCwd.current = activeTab.cwd;
     }
   }, [activeTab]);
 
   const workspaceRoot = useMemo<string | null>(() => {
-    if (activeTab?.kind === "terminal" && activeTab.cwd) return activeTab.cwd;
+    if (activeTab?.cwd) return activeTab.cwd;
     if (lastTerminalCwd.current) return lastTerminalCwd.current;
-    const anyTerm = tabs.find((t) => t.kind === "terminal" && t.cwd);
-    if (anyTerm?.kind === "terminal" && anyTerm.cwd) return anyTerm.cwd;
+    const anyTerm = tabs.find((t) => t.cwd);
+    if (anyTerm?.cwd) return anyTerm.cwd;
     return home;
   }, [activeTab, tabs, home]);
 
   const inheritedCwdForNewTab = useCallback((): string | undefined => {
-    if (activeTab?.kind === "terminal" && activeTab.cwd) return activeTab.cwd;
-    // Editor tabs inherit the last terminal's cwd (or workspace home), not
-    // the file's folder — opening a new terminal from a file shouldn't
-    // hijack the user's working directory context.
+    if (activeTab?.cwd) return activeTab.cwd;
     return lastTerminalCwd.current ?? home ?? undefined;
   }, [activeTab, home]);
 

@@ -4,7 +4,6 @@ export const gruvbox: Theme = {
   id: "gruvbox",
   name: "Gruvbox",
   description: "Warm, earthy retro palette.",
-  editorTheme: { dark: "gruvbox-dark", light: "github-light" },
   variants: {
     dark: {
       colors: {

@@ -2,7 +2,6 @@ import {
   type CloseManyHazards,
   type CloseManyKind,
   type CloseManyPending,
-  deletedPathTabs,
   evaluateCloseHazards,
   hasCloseManyHazards,
   hasNewCloseManyHazards,
@@ -26,20 +25,18 @@ type Params = {
   tabs: Tab[];
   activeId: number;
   disposeTab: (id: number) => void;
-  disposeDeletedTabs: (ids: number[]) => void;
   disposeTabs: (anchorId: number, plan: CloseTabsPlan) => void;
 };
 
 /**
- * Guards tab closing: dirty editors and terminals with a live foreground
- * process route through a confirmation dialog instead of closing immediately.
- * Owns the pending-close states the dialogs render from.
+ * Guards tab closing: terminals with a live foreground process route through a
+ * confirmation dialog instead of closing immediately. Owns the pending-close
+ * states the dialogs render from.
  */
 export function useTabCloseGuards({
   tabs,
   activeId,
   disposeTab,
-  disposeDeletedTabs,
   disposeTabs,
 }: Params) {
   const tabsRef = useRef(tabs);
@@ -48,13 +45,9 @@ export function useTabCloseGuards({
     tabsRef.current = tabs;
     activeIdRef.current = activeId;
   }, [tabs, activeId]);
-  const [pendingCloseTab, setPendingCloseTab] = useState<number | null>(null);
   const [pendingTerminalCloseTab, setPendingTerminalCloseTab] = useState<
     number | null
   >(null);
-  const [pendingDeleteTabs, setPendingDeleteTabs] = useState<number[] | null>(
-    null,
-  );
   const [pendingCloseMany, setPendingCloseMany] =
     useState<CloseManyPending | null>(null);
   const [closeManyConfirming, setCloseManyConfirming] = useState(false);
@@ -66,11 +59,7 @@ export function useTabCloseGuards({
       // dialog entirely so confirming it doesn't appear to silently fail.
       if (nextActiveInSpace(tabs, id) === null) return;
       const t = tabs.find((x) => x.id === id);
-      if (t?.kind === "editor" && t.dirty) {
-        setPendingCloseTab(id);
-        return;
-      }
-      if (t?.kind === "terminal" && confirmRunningTerminal()) {
+      if (t && confirmRunningTerminal()) {
         const leaves = leafIds(t.paneTree);
         const checks = await Promise.all(leaves.map(leafHasForegroundProcess));
         if (checks.some(Boolean)) {
@@ -87,12 +76,7 @@ export function useTabCloseGuards({
     const close = new Set(closeIds);
     const affected = tabsRef.current.filter((tab) => close.has(tab.id));
     return {
-      dirtyIds: affected
-        .filter((tab) => tab.kind === "editor" && tab.dirty)
-        .map((tab) => tab.id),
-      leafIds: affected
-        .filter((tab) => tab.kind === "terminal")
-        .flatMap((tab) => leafIds(tab.paneTree)),
+      leafIds: affected.flatMap((tab) => leafIds(tab.paneTree)),
     };
   }, []);
 
@@ -177,17 +161,6 @@ export function useTabCloseGuards({
     setCloseManyConfirming(false);
   }, []);
 
-  const confirmClose = useCallback(() => {
-    if (pendingCloseTab !== null) {
-      disposeTab(pendingCloseTab);
-      setPendingCloseTab(null);
-    }
-  }, [pendingCloseTab, disposeTab]);
-
-  const cancelClose = useCallback(() => {
-    setPendingCloseTab(null);
-  }, []);
-
   const confirmTerminalClose = useCallback(() => {
     if (pendingTerminalCloseTab !== null) disposeTab(pendingTerminalCloseTab);
     setPendingTerminalCloseTab(null);
@@ -197,47 +170,16 @@ export function useTabCloseGuards({
     setPendingTerminalCloseTab(null);
   }, []);
 
-  const confirmDeleteClose = useCallback(() => {
-    if (pendingDeleteTabs !== null) {
-      disposeDeletedTabs(pendingDeleteTabs);
-      setPendingDeleteTabs(null);
-    }
-  }, [pendingDeleteTabs, disposeDeletedTabs]);
-
-  const cancelDeleteClose = useCallback(() => {
-    setPendingDeleteTabs(null);
-  }, []);
-
-  const handlePathsDeleted = useCallback(
-    (paths: string[]) => {
-      const affected = deletedPathTabs(tabsRef.current, paths);
-      disposeDeletedTabs(affected.cleanIds);
-      if (affected.dirtyIds.length > 0) {
-        setPendingDeleteTabs((current) => [
-          ...new Set([...(current ?? []), ...affected.dirtyIds]),
-        ]);
-      }
-    },
-    [disposeDeletedTabs],
-  );
-
   return {
-    pendingCloseTab,
     pendingTerminalCloseTab,
-    pendingDeleteTabs,
     pendingCloseMany,
     closeManyConfirming,
     handleClose,
     handleCloseTabsToRight,
     handleCloseOtherTabs,
-    confirmClose,
-    cancelClose,
     confirmTerminalClose,
     cancelTerminalClose,
-    confirmDeleteClose,
-    cancelDeleteClose,
     confirmCloseMany,
     cancelCloseMany,
-    handlePathsDeleted,
   };
 }

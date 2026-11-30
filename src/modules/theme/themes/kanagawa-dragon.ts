@@ -4,7 +4,6 @@ export const kanagawaDragon: Theme = {
   id: "kanagawa-dragon",
   name: "Kanagawa Dragon",
   description: "The muted, near-black Dragon variant of Kanagawa.",
-  editorTheme: { dark: "kanagawa-dragon" },
   variants: {
     dark: {
       colors: {

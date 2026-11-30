@@ -1,23 +1,15 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { consumeLaunchFiles, getLaunchDir } from "@/lib/launchDir";
+import { getLaunchDir } from "@/lib/launchDir";
 import { native } from "@/lib/native";
 import { useZoom } from "@/lib/useZoom";
-import { isMarkdownPath } from "@/lib/utils";
 import { CommandPalette, createCommandItems } from "@/modules/command-palette";
 import { useControlBridge } from "@/modules/control";
-import {
-  type EditorPaneHandle,
-  useApplyEditorFontSize,
-  useEditorFileSync,
-} from "@/modules/editor";
 import {
   Header,
   type SearchInlineHandle,
   type SearchTarget,
 } from "@/modules/header";
-import { setLspNavigator } from "@/modules/lsp";
-import type { PreviewPaneHandle } from "@/modules/preview";
 import { openSettingsWindow } from "@/modules/settings/openSettingsWindow";
 import {
   type ShortcutHandlers,
@@ -56,12 +48,10 @@ import type { TerminalSearchController } from "@/modules/terminal/search/Termina
 import {
   AppAlphaBridge,
   ThemeProvider,
-  useThemeFileEditing,
   WindowShapeBridge,
 } from "@/modules/theme";
 import { UpdaterDialog } from "@/modules/updater";
 import { useWorkspaceEnvStore } from "@/modules/workspace";
-import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   useCallback,
@@ -74,9 +64,6 @@ import {
 import { CloseDialogs } from "./components/CloseDialogs";
 import { WorkspaceSurface } from "./components/WorkspaceSurface";
 import { useAppCloseGuard } from "./hooks/useAppCloseGuard";
-import {
-  spacesEmptiedByTabs,
-} from "./hooks/tabCloseGuards";
 import { useTabCloseGuards } from "./hooks/useTabCloseGuards";
 import { useWorkspaceSwitcher } from "./hooks/useWorkspaceSwitcher";
 
@@ -86,7 +73,6 @@ export default function App() {
     activeId,
     setActiveId,
     allocId,
-    booted,
     replaceTabs,
     moveTabToSpace,
     reorderTab,
@@ -96,12 +82,6 @@ export default function App() {
     markBooted,
     setActiveSpaceForNewTabs,
     newTab,
-    openFileTab,
-    pinTab,
-    newPreviewTab,
-    newMarkdownTab,
-    setMarkdownView,
-    setOverrideLanguage,
     closeTab,
     closeTabs,
     updateTab,
@@ -132,12 +112,7 @@ export default function App() {
     useState<TerminalSearchController | null>(null);
   const searchInlineRef = useRef<SearchInlineHandle | null>(null);
   const terminalRefs = useRef<Map<number, TerminalPaneHandle>>(new Map());
-  const editorRefs = useRef<Map<number, EditorPaneHandle>>(new Map());
-  const previewRefs = useRef<Map<number, PreviewPaneHandle>>(new Map());
-  const [activeEditorHandle, setActiveEditorHandle] =
-    useState<EditorPaneHandle | null>(null);
   const { zoomIn, zoomOut, zoomReset } = useZoom();
-  useApplyEditorFontSize();
   useTerminalFileDrop();
 
   // Drives session disposal off the pane tree, not React lifecycles 鈥?
@@ -148,10 +123,7 @@ export default function App() {
     for (const id of liveLeavesRef.current) disposeSession(id);
     searchAddons.current.clear();
     terminalRefs.current.clear();
-    editorRefs.current.clear();
-    previewRefs.current.clear();
     setActiveSearchAddon(null);
-    setActiveEditorHandle(null);
   }, []);
 
   const workspaceEnv = useWorkspaceEnvStore((s) => s.env);
@@ -162,7 +134,6 @@ export default function App() {
     launchCwdResolved,
     adoptWorkspaceEnv,
   } = useWorkspaceSwitcher({
-    tabsRef,
     workspaceEnv,
     setWorkspaceEnv,
     resetWorkspace,
@@ -230,22 +201,11 @@ export default function App() {
   );
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
-  const [paletteInitialMode, setPaletteInitialMode] = useState<
-    "commands" | "content"
-  >("commands");
-  const openCommandPalette = useCallback(
-    (mode: "commands" | "content" = "commands") => {
-      setPaletteInitialMode(mode);
-      setCommandPaletteOpen(true);
-    },
-    [],
-  );
+  const openCommandPalette = useCallback(() => {
+    setCommandPaletteOpen(true);
+  }, []);
   const activeTab = tabs.find((t) => t.id === activeId);
   const isTerminalTab = activeTab?.kind === "terminal";
-  const isEditorTab = activeTab?.kind === "editor";
-
-  useEditorFileSync({ tabs, tabsRef, editorRefs });
-  useThemeFileEditing({ tabsRef, openFileTab });
 
   const { workspaceRoot, inheritedCwdForNewTab } = useWorkspaceCwd(
     activeTab,
@@ -261,8 +221,7 @@ export default function App() {
         ? (searchAddons.current.get(activeLeafId) ?? null)
         : null,
     );
-    setActiveEditorHandle(editorRefs.current.get(activeId) ?? null);
-  }, [activeId, activeLeafId]);
+  }, [activeLeafId]);
 
   const handleSearchReady = useCallback(
     (leafId: number, addon: TerminalSearchController) => {
@@ -274,11 +233,6 @@ export default function App() {
 
   const disposeTab = useCallback(
     (id: number) => {
-      // Terminal-leaf-keyed maps (terminalRefs/searchAddons) are pruned by
-      // the effect below as the pane tree changes; only the tab-id-keyed
-      // handles need explicit cleanup here.
-      editorRefs.current.delete(id);
-      previewRefs.current.delete(id);
       closeTab(id);
     },
     [closeTab],
@@ -286,51 +240,26 @@ export default function App() {
 
   const disposeTabs = useCallback(
     (anchorId: number, plan: CloseTabsPlan) => {
-      const closedIds = closeTabs(anchorId, plan);
-      for (const id of closedIds) {
-        editorRefs.current.delete(id);
-        previewRefs.current.delete(id);
-      }
+      closeTabs(anchorId, plan);
     },
     [closeTabs],
   );
 
-  const disposeDeletedTabs = useCallback(
-    (ids: number[]) => {
-      if (ids.length === 0) return;
-      for (const spaceId of spacesEmptiedByTabs(tabsRef.current, ids)) {
-        const root = useSpaces
-          .getState()
-          .spaces.find((s) => s.id === spaceId)?.root;
-        newTabInSpace(spaceId, root ?? undefined);
-      }
-      for (const id of ids) disposeTab(id);
-    },
-    [disposeTab, newTabInSpace],
-  );
-
   const {
-    pendingCloseTab,
     pendingTerminalCloseTab,
-    pendingDeleteTabs,
     pendingCloseMany,
     closeManyConfirming,
     handleClose,
     handleCloseTabsToRight,
     handleCloseOtherTabs,
-    confirmClose,
-    cancelClose,
     confirmTerminalClose,
     cancelTerminalClose,
-    confirmDeleteClose,
-    cancelDeleteClose,
     confirmCloseMany,
     cancelCloseMany,
   } = useTabCloseGuards({
     tabs,
     activeId,
     disposeTab,
-    disposeDeletedTabs,
     disposeTabs,
   });
 
@@ -375,72 +304,10 @@ export default function App() {
     setActive(spaces[next].id);
   }, []);
 
-  const captureActiveSelection = useCallback((): string | null => {
-    const t = tabs.find((x) => x.id === activeId);
-    if (!t) return null;
-    if (t.kind === "terminal") {
-      const lid = t.activeLeafId;
-      return terminalRefs.current.get(lid)?.getSelection() ?? null;
-    }
-    if (t.kind === "editor") {
-      return editorRefs.current.get(activeId)?.getSelection() ?? null;
-    }
-    return null;
-  }, [tabs, activeId]);
-
   const openNewTab = useCallback(() => {
     newTab(inheritedCwdForNewTab());
   }, [newTab, inheritedCwdForNewTab]);
 
-  const handleOpenFile = useCallback(
-    (path: string, pin?: boolean) => {
-      // Markdown opens in its rendered view by default; a per-tab toggle flips
-      // it to the raw editor. Other files default to preview (pin=false);
-      // explicit actions like context-menu "Open" pass pin=true to persist.
-      if (isMarkdownPath(path)) newMarkdownTab(path);
-      else openFileTab(path, pin ?? false);
-    },
-    [openFileTab, newMarkdownTab],
-  );
-
-  const openLaunchFiles = useCallback(
-    (paths: string[]) => {
-      for (const path of paths) handleOpenFile(path, true);
-    },
-    [handleOpenFile],
-  );
-
-  // Warm start: the backend emits once the window already exists. Attach on
-  // mount so an "Open With" that lands mid-restore isn't dropped 鈥?the backend
-  // also seeds the drain-once state, so the boot drain below is the safety net.
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    let disposed = false;
-    (async () => {
-      const off = await listen<string[]>("terax:open-file", (e) => {
-        openLaunchFiles(e.payload);
-      });
-      if (disposed) off();
-      else unlisten = off;
-    })();
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, [openLaunchFiles]);
-
-  // Cold start: files arrive as CLI args (Linux/Windows) or the macOS open-files
-  // event, and get_launch_files drains them once. Wait for `booted` 鈥?the spaces
-  // restore ends in replaceTabs(), which overwrites the whole tab list and would
-  // discard a launch tab opened before it, making the file flash open and vanish.
-  // Booting first also lands the tab in the restored active space, and lets
-  // openFileTab dedupe against a session that already had the file open.
-  useEffect(() => {
-    if (!booted) return;
-    void (async () => {
-      openLaunchFiles(await consumeLaunchFiles());
-    })();
-  }, [booted, openLaunchFiles]);
 
   const activeTerminalLeafCwd =
     activeTab?.kind === "terminal"
@@ -449,22 +316,11 @@ export default function App() {
         null)
       : null;
 
-  const openPreviewTab = useCallback(
-    (url: string) => {
-      const id = newPreviewTab(url);
-      // Focus the address bar if the URL is empty so the user can type.
-      if (!url) {
-        setTimeout(() => previewRefs.current.get(id)?.focusAddressBar(), 0);
-      }
-      return id;
-    },
-    [newPreviewTab],
-  );
 
   const splitActivePaneInActiveTab = useCallback(
     (dir: "row" | "col") => {
       const t = tabsRef.current.find((x) => x.id === activeId);
-      if (!t || t.kind !== "terminal") return;
+      if (!t) return;
       splitActivePane(activeId, dir);
     },
     [activeId, splitActivePane],
@@ -505,10 +361,8 @@ export default function App() {
 
   const shortcutHandlers = useMemo<ShortcutHandlers>(
     () => ({
-      "commandPalette.open": () => openCommandPalette("commands"),
-      "commandPalette.content": () => openCommandPalette("content"),
+      "commandPalette.open": openCommandPalette,
       "tab.new": openNewTab,
-      "tab.newPreview": () => openPreviewTab(""),
       "tab.close": handleCloseTabOrPane,
       "tab.next": () => stepSwitcher(1),
       "tab.prev": () => stepSwitcher(-1),
@@ -531,23 +385,12 @@ export default function App() {
       "terminal.clear": () => {
         clearFocusedTerminal();
       },
-      "search.focus": () => {
-        const editor = editorRefs.current.get(activeId);
-        if (editor) editor.openSearch();
-        else searchInlineRef.current?.focus();
-      },
+      "search.focus": () => searchInlineRef.current?.focus(),
       "settings.open": () => void openSettingsWindow(),
       "view.zoomIn": zoomIn,
       "view.zoomOut": zoomOut,
       "view.zoomReset": zoomReset,
       "view.zenMode": () => setZenMode((v) => !v),
-      "editor.undo": () => editorRefs.current.get(activeId)?.undo(),
-      "editor.redo": () => editorRefs.current.get(activeId)?.redo(),
-      "editor.save": () => {
-        void editorRefs.current.get(activeId)?.save();
-      },
-      "editor.codeComplete": () =>
-        editorRefs.current.get(activeId)?.triggerCodeComplete(),
     }),
     [
       activeId,
@@ -556,7 +399,6 @@ export default function App() {
       cycleSpace,
       handleCloseTabOrPane,
       openNewTab,
-      openPreviewTab,
       activeSpaceId,
       selectByIndex,
       splitActivePaneInActiveTab,
@@ -575,14 +417,6 @@ export default function App() {
           ? leafIds(activeTab.paneTree).length
           : null;
       if (shouldDisablePaneSwapShortcut(id, terminalPaneCount)) return true;
-      if (
-        id === "editor.undo" ||
-        id === "editor.redo" ||
-        id === "editor.save" ||
-        id === "editor.codeComplete"
-      ) {
-        return activeTab?.kind !== "editor";
-      }
       if (id === "terminal.clear") {
         // Only intercept 鈱楰 while a terminal is focused; elsewhere let the key
         // fall through (we never preventDefault when disabled).
@@ -592,7 +426,7 @@ export default function App() {
       }
       return false;
     },
-    [activeTab, captureActiveSelection],
+    [activeTab],
   );
 
   useGlobalShortcuts(shortcutHandlers, { isDisabled: shortcutsDisabled });
@@ -603,37 +437,6 @@ export default function App() {
       else terminalRefs.current.delete(leafId);
     },
     [],
-  );
-
-  const registerEditorHandle = useCallback(
-    (id: number, h: EditorPaneHandle | null) => {
-      if (h) {
-        editorRefs.current.set(id, h);
-        const pending = pendingEditorNavigation.current.get(id);
-        if (pending != null) {
-          pendingEditorNavigation.current.delete(id);
-          if (pending.line === undefined) h.focus();
-          else h.gotoLine(pending.line, { focus: pending.focus });
-        }
-      } else {
-        editorRefs.current.delete(id);
-      }
-      if (id === activeId) setActiveEditorHandle(h);
-    },
-    [activeId],
-  );
-
-  const registerPreviewHandle = useCallback(
-    (id: number, h: PreviewPaneHandle | null) => {
-      if (h) previewRefs.current.set(id, h);
-      else previewRefs.current.delete(id);
-    },
-    [],
-  );
-
-  const handlePreviewUrl = useCallback(
-    (id: number, url: string) => updateTab(id, { url }),
-    [updateTab],
   );
 
   const authorizedCwds = useRef(new Set<string>());
@@ -658,10 +461,8 @@ export default function App() {
   const handleLeafExit = useCallback(
     (leafId: number, _code: number) => {
       const all = tabsRef.current;
-      const tab = all.find(
-        (t) => t.kind === "terminal" && hasLeaf(t.paneTree, leafId),
-      );
-      if (!tab || tab.kind !== "terminal") return;
+      const tab = all.find((t) => hasLeaf(t.paneTree, leafId));
+      if (!tab) return;
       // Last pane of the last tab: quit instead of respawning a shell.
       if (leafIds(tab.paneTree).length === 1 && all.length === 1) {
         void getCurrentWindow().close();
@@ -670,11 +471,6 @@ export default function App() {
       }
     },
     [closePaneByLeaf],
-  );
-
-  const handleEditorDirty = useCallback(
-    (id: number, dirty: boolean) => updateTab(id, { dirty }),
-    [updateTab],
   );
 
   const handleRenameTab = useCallback(
@@ -689,20 +485,8 @@ export default function App() {
         addon: activeSearchAddon,
         focus: () => terminalRefs.current.get(activeLeafId)?.focus(),
       };
-    if (isEditorTab && activeEditorHandle)
-      return {
-        kind: "editor",
-        handle: activeEditorHandle,
-        focus: () => activeEditorHandle.focus(),
-      };
     return null;
-  }, [
-    isTerminalTab,
-    isEditorTab,
-    activeLeafId,
-    activeSearchAddon,
-    activeEditorHandle,
-  ]);
+  }, [isTerminalTab, activeLeafId, activeSearchAddon]);
 
   const activeCwd = activeTerminalLeafCwd;
 
@@ -796,7 +580,6 @@ export default function App() {
             searchTarget,
             home,
             openNewTab,
-            openNewPreview: () => openPreviewTab(""),
             closeActiveTabOrPane: handleCloseTabOrPane,
             splitPaneRight: () => splitActivePaneInActiveTab("row"),
             splitPaneDown: () => splitActivePaneInActiveTab("col"),
@@ -817,7 +600,6 @@ export default function App() {
       searchTarget,
       home,
       openNewTab,
-      openPreviewTab,
       handleCloseTabOrPane,
       splitActivePaneInActiveTab,
       activeSpaceId,
@@ -825,64 +607,12 @@ export default function App() {
     ],
   );
 
-  const pendingEditorNavigation = useRef<
-    Map<number, { line?: number; focus: boolean }>
-  >(new Map());
-  const openContentHit = useCallback(
-    (path: string, line: number) => {
-      const id = openFileTab(path, true);
-      if (id == null) return;
-      const h = editorRefs.current.get(id);
-      if (h) h.gotoLine(line);
-      else pendingEditorNavigation.current.set(id, { line, focus: true });
-    },
-    [openFileTab],
-  );
-
-  const openControlFile = useCallback(
-    ({
-      path,
-      line,
-      focus,
-      spaceId,
-    }: {
-      path: string;
-      line?: number;
-      focus: boolean;
-      spaceId: string;
-    }) => {
-      if (focus && useSpaces.getState().activeId !== spaceId) {
-        useSpaces.getState().setActive(spaceId);
-      }
-      const id = openFileTab(path, true, {
-        spaceId,
-        activate: focus,
-      });
-      const editor = editorRefs.current.get(id);
-      if (line !== undefined) {
-        if (editor) editor.gotoLine(line, { focus });
-        else pendingEditorNavigation.current.set(id, { line, focus });
-      } else if (focus) {
-        if (editor) editor.focus();
-        else pendingEditorNavigation.current.set(id, { focus: true });
-      }
-      return id;
-    },
-    [openFileTab],
-  );
-
   useControlBridge({
     ready: spacesHydrated && launchCwdResolved,
     tabsRef,
     activeTabIdRef: activeIdRef,
     activeSpaceIdRef,
-    onOpen: openControlFile,
   });
-
-  useEffect(() => {
-    setLspNavigator({ openFile: openContentHit });
-    return () => setLspNavigator(null);
-  }, [openContentHit]);
 
   const insertHistoryCommand = useMemo(
     () =>
@@ -905,19 +635,16 @@ export default function App() {
               activeId={activeId}
             onSelect={setActiveId}
             onNew={openNewTab}
-            onNewPreview={() => openPreviewTab("")}
               onClose={handleClose}
               onCloseTabsToRight={handleCloseTabsToRight}
               onCloseOtherTabs={handleCloseOtherTabs}
-              onPin={pinTab}
               onRename={handleRenameTab}
               onReorder={reorderTabByGap}
-              onOpenCommandPalette={() => openCommandPalette("commands")}
+              onOpenCommandPalette={openCommandPalette}
               onOpenSettings={() => void openSettingsWindow()}
               spaceSwitcher={spaceSwitcher}
               searchTarget={searchTarget}
               searchRef={searchInlineRef}
-              onOverrideLanguage={setOverrideLanguage}
             />
           )}
 
@@ -928,18 +655,11 @@ export default function App() {
                       <WorkspaceSurface
                         tabs={tabs}
                         activeId={activeId}
-                        activeTab={activeTab}
                         registerTerminalHandle={registerTerminalHandle}
                         onSearchReady={handleSearchReady}
                         onCwd={handleTerminalCwd}
                         onExit={handleLeafExit}
                         onFocusLeaf={handleFocusLeaf}
-                        registerEditorHandle={registerEditorHandle}
-                        onEditorDirtyChange={handleEditorDirty}
-                        onEditorCloseTab={disposeTab}
-                        registerPreviewHandle={registerPreviewHandle}
-                        onPreviewUrlChange={handlePreviewUrl}
-                        onSetMarkdownView={setMarkdownView}
                       />
                     </div>
 
@@ -960,26 +680,16 @@ export default function App() {
           <CommandPalette
             open={commandPaletteOpen}
             onOpenChange={setCommandPaletteOpen}
-            initialMode={paletteInitialMode}
             commandItems={commandPaletteItems}
-            workspaceRoot={workspaceRoot}
-            onOpenContentHit={openContentHit}
             insertCommand={insertHistoryCommand}
           />
 
           <UpdaterDialog />
 
           <CloseDialogs
-            tabs={tabs}
-            pendingCloseTab={pendingCloseTab}
-            onCancelClose={cancelClose}
-            onConfirmClose={confirmClose}
             pendingTerminalCloseTab={pendingTerminalCloseTab}
             onCancelTerminalClose={cancelTerminalClose}
             onConfirmTerminalClose={confirmTerminalClose}
-            pendingDeleteTabs={pendingDeleteTabs}
-            onCancelDeleteClose={cancelDeleteClose}
-            onConfirmDeleteClose={confirmDeleteClose}
             pendingCloseMany={pendingCloseMany}
             closeManyConfirming={closeManyConfirming}
             onCancelCloseMany={cancelCloseMany}

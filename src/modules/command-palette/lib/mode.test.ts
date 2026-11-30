@@ -14,13 +14,6 @@ describe("parseQuery", () => {
     expect(parseQuery(">git")).toMatchObject({ mode: "history", term: "git" });
   });
 
-  it("routes # to content search", () => {
-    expect(parseQuery("# useState")).toMatchObject({
-      mode: "content",
-      term: "useState",
-    });
-  });
-
   it("routes ? to help", () => {
     expect(parseQuery("?")).toMatchObject({ mode: "help", term: "" });
   });

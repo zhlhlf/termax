@@ -19,20 +19,11 @@ const tabs: Tab[] = [
     },
     activeLeafId: 12,
   },
-  {
-    id: 20,
-    kind: "editor",
-    spaceId: "active-space",
-    title: "main.rs",
-    path: "/workspace/main.rs",
-    dirty: false,
-    preview: false,
-  },
 ];
 
 describe("resolveControlContext", () => {
   it("targets the calling pane instead of ambient UI focus", () => {
-    expect(resolveControlContext(tabs, 20, "active-space", 13)).toEqual({
+    expect(resolveControlContext(tabs, 10, "active-space", 13)).toEqual({
       window_id: "main",
       space_id: "agent-space",
       tab_id: 10,
@@ -42,17 +33,17 @@ describe("resolveControlContext", () => {
   });
 
   it("falls back to the active context for an external CLI", () => {
-    expect(resolveControlContext(tabs, 20, "active-space")).toEqual({
+    expect(resolveControlContext(tabs, 10, "active-space")).toEqual({
       window_id: "main",
-      space_id: "active-space",
-      tab_id: 20,
-      pane_id: null,
+      space_id: "agent-space",
+      tab_id: 10,
+      pane_id: 12,
       source: "active",
     });
   });
 
   it("does not trust a stale caller pane id", () => {
-    expect(resolveControlContext(tabs, 20, "active-space", 999).source).toBe(
+    expect(resolveControlContext(tabs, 10, "active-space", 999).source).toBe(
       "active",
     );
   });

@@ -1,41 +1,8 @@
 import type { CloseTabsPlan, Tab } from "@/modules/tabs";
 
-function normalizePath(path: string): string {
-  return path.replace(/\\/g, "/");
-}
-
-export function pathAtOrUnder(path: string, root: string): boolean {
-  const normalizedPath = normalizePath(path);
-  const normalizedRoot = normalizePath(root);
-  return (
-    normalizedPath === normalizedRoot ||
-    normalizedPath.startsWith(`${normalizedRoot}/`)
-  );
-}
-
-export function renamedPath(
-  path: string,
-  from: string,
-  to: string,
-): string | null {
-  const normalizedPath = normalizePath(path);
-  const normalizedFrom = normalizePath(from);
-  if (!pathAtOrUnder(normalizedPath, normalizedFrom)) return null;
-  return `${normalizePath(to)}${normalizedPath.slice(normalizedFrom.length)}`;
-}
-
-export function hasOpenPathTab(tabs: readonly Tab[], path: string): boolean {
-  return tabs.some(
-    (tab) =>
-      (tab.kind === "editor" || tab.kind === "markdown") &&
-      pathAtOrUnder(tab.path, path),
-  );
-}
-
 export type CloseManyKind = "right" | "other";
 
 export type CloseManyHazards = {
-  dirtyIds: number[];
   busyLeafIds: number[];
 };
 
@@ -46,37 +13,20 @@ export type CloseManyPending = CloseManyHazards & {
 };
 
 export function hasCloseManyHazards(hazards: CloseManyHazards): boolean {
-  return hazards.dirtyIds.length > 0 || hazards.busyLeafIds.length > 0;
+  return hazards.busyLeafIds.length > 0;
 }
 
 export function hasNewCloseManyHazards(
   acknowledged: CloseManyHazards,
   current: CloseManyHazards,
 ): boolean {
-  const dirty = new Set(acknowledged.dirtyIds);
-  if (current.dirtyIds.some((id) => !dirty.has(id))) return true;
   const busy = new Set(acknowledged.busyLeafIds);
   return current.busyLeafIds.some((id) => !busy.has(id));
 }
 
 export type CloseHazardSnapshot = {
-  dirtyIds: number[];
   leafIds: number[];
 };
-
-export function deletedPathTabs(
-  tabs: readonly Tab[],
-  paths: readonly string[],
-): { dirtyIds: number[]; cleanIds: number[] } {
-  const dirtyIds: number[] = [];
-  const cleanIds: number[] = [];
-  for (const tab of tabs) {
-    if (tab.kind !== "editor" && tab.kind !== "markdown") continue;
-    if (!paths.some((path) => pathAtOrUnder(tab.path, path))) continue;
-    (tab.kind === "editor" && tab.dirty ? dirtyIds : cleanIds).push(tab.id);
-  }
-  return { dirtyIds, cleanIds };
-}
 
 export function spacesEmptiedByTabs(
   tabs: readonly Tab[],
@@ -100,8 +50,7 @@ function sameIds(a: number[], b: number[]): boolean {
 
 /**
  * Busy detection costs one IPC per leaf, so opting out skips it outright rather
- * than running it and discarding the answer. Dirty editors are never gated:
- * killing a process is what the user asked for, losing a buffer is not.
+ * than running it and discarding the answer.
  *
  * Leaves can appear or vanish while the checks are in flight, so re-snapshot
  * until the set is stable, then fall back to assuming every leaf is busy.
@@ -112,7 +61,7 @@ export async function evaluateCloseHazards(
   confirmRunningTerminal: boolean,
 ): Promise<CloseManyHazards> {
   if (!confirmRunningTerminal) {
-    return { dirtyIds: capture().dirtyIds, busyLeafIds: [] };
+    return { busyLeafIds: [] };
   }
   let checkedLeafIds = capture().leafIds;
   for (let pass = 0; pass < MAX_HAZARD_PASSES; pass += 1) {
@@ -120,12 +69,10 @@ export async function evaluateCloseHazards(
     const latest = capture();
     if (sameIds(checkedLeafIds, latest.leafIds)) {
       return {
-        dirtyIds: latest.dirtyIds,
         busyLeafIds: checkedLeafIds.filter((_, index) => checks[index]),
       };
     }
     checkedLeafIds = latest.leafIds;
   }
-  const latest = capture();
-  return { dirtyIds: latest.dirtyIds, busyLeafIds: latest.leafIds };
+  return { busyLeafIds: capture().leafIds };
 }

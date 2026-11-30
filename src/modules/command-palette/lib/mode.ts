@@ -9,7 +9,6 @@ export type ParsedQuery = {
 
 const PREFIXES: ReadonlyArray<{ sigil: string; mode: PaletteMode }> = [
   { sigil: ">", mode: "history" },
-  { sigil: "#", mode: "content" },
   { sigil: "?", mode: "help" },
 ];
 
@@ -28,5 +27,4 @@ export const MODE_HINTS: ReadonlyArray<{
   labelKey: TranslationKey;
 }> = [
   { sigil: ">", label: "Search command history", labelKey: "palette.mode.history" },
-  { sigil: "#", label: "Find text in files", labelKey: "palette.mode.content" },
 ];

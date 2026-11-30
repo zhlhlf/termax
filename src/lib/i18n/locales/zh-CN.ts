@@ -11,7 +11,6 @@ import type { en } from "./en";
 export const zhCN: Record<keyof typeof en, string> = {
   // ── 设置：顶部导航 ────────────────────────────────────────────────────
   "settings.tab.general": "通用",
-  "settings.tab.editor": "编辑器",
   "settings.tab.themes": "主题",
   "settings.tab.shortcuts": "快捷键",
   "settings.tab.about": "关于",
@@ -84,7 +83,7 @@ export const zhCN: Record<keyof typeof en, string> = {
   "settings.general.shell.auto": "自动",
   "settings.general.workspaceEnv.title": "工作区环境",
   "settings.general.workspaceEnv.description":
-    "新空间的运行位置（终端与 AI 智能体相同）：Windows 或某个 WSL 发行版。已有空间保持原设置；可在状态栏切换。",
+    "新终端的运行位置：Windows 或某个 WSL 发行版。已有空间保持原设置；可在状态栏切换。",
   "settings.general.workspaceEnv.local": "Windows",
   "settings.general.workspaceEnv.unavailable": "{name}（不可用）",
   "settings.general.letterSpacing.title": "字距",
@@ -97,7 +96,7 @@ export const zhCN: Record<keyof typeof en, string> = {
     "每个终端保留的历史行数。数值越大占用内存越多（约 3 KB / 行）。",
   "settings.general.confirmClose.title": "结束运行中的进程前确认",
   "settings.general.confirmClose.description":
-    "命令仍在运行时，关闭终端标签页或退出前先询问。未保存的编辑器改动始终会确认。",
+    "命令仍在运行时，关闭终端标签页或退出前先询问。",
   "settings.general.startup": "启动",
   "settings.general.autostart.title": "登录时启动",
   "settings.general.autostart.description": "登录系统时自动打开 Terax。",
@@ -107,62 +106,15 @@ export const zhCN: Record<keyof typeof en, string> = {
   "settings.general.px": "{value} px",
   "settings.general.lines": "{n} 行",
 
-  // ── 设置：编辑器 ──────────────────────────────────────────────────────
-  "settings.editor.title": "编辑器",
-  "settings.editor.description": "编辑行为、保存与语言服务器。",
-  "settings.editor.appearance": "外观",
-  "settings.editor.fontSize.title": "字号",
-  "settings.editor.fontSize.description": "代码编辑器文字大小。",
-  "settings.editor.editing": "编辑",
-  "settings.editor.vim.title": "Vim 模式",
-  "settings.editor.vim.description": "在代码编辑器中启用 Vim 键位。",
-  "settings.editor.wordWrap.title": "自动换行",
-  "settings.editor.wordWrap.description": "长行自动换行，而不是横向滚动。",
-  "settings.editor.wrapColumn.title": "换行列宽",
-  "settings.editor.wrapColumn.description":
-    "在该列处软换行；编辑器较窄时会更早换行。",
-  "settings.editor.saving": "保存",
-  "settings.editor.autoSave.title": "自动保存",
-  "settings.editor.autoSave.description":
-    "检测到改动后，延迟一段时间自动保存文件。",
-  "settings.editor.autoSaveDelay.title": "自动保存延迟",
-  "settings.editor.autoSaveDelay.description":
-    "未保存改动自动保存前的延迟时间。",
-  "settings.editor.formatOnSave.title": "保存时格式化",
-  "settings.editor.formatOnSave.description":
-    "在显式保存（Cmd+S / :w）时，使用下方的格式化工具格式化文件。",
-  "settings.editor.formatter.title": "格式化工具",
-  "settings.editor.formatter.description":
-    "语言服务器在写入前格式化缓冲区；外部工具则对已保存的文件运行（来自你的 PATH）。",
-  "settings.editor.customCommand.title": "自定义命令",
-  "settings.editor.customCommand.description":
-    "对已保存的文件运行；{file} 会替换为带引号的路径（省略时自动追加）。",
-  "settings.editor.customCommand.placeholder": "mytool --fix {file}",
-  "settings.editor.languageOverrides.title": "按语言覆盖",
-  "settings.editor.languageOverrides.description":
-    "为特定语言使用不同的格式化工具（例如 Python 用 Ruff）。",
-  "settings.editor.languageOverrides.add": "添加覆盖",
-  "settings.editor.removeOverride": "移除覆盖",
-  "settings.editor.formatter.lsp": "语言服务器",
-  "settings.editor.formatter.custom": "自定义命令",
-  "settings.editor.milliseconds": "毫秒",
-  "settings.editor.columns": "列",
-
   // ── 设置：主题 ────────────────────────────────────────────────────────
   "settings.themes.title": "主题",
-  "settings.themes.description": "主题、背景图片与自定义。",
+  "settings.themes.description": "主题、背景图片与窗口透明度。",
   "settings.themes.theme": "主题",
-  "settings.themes.create": "新建",
   "settings.themes.import": "导入 .terax-theme",
-  "settings.themes.editTheme": "编辑 {name}",
   "settings.themes.removeTheme": "移除 {name}",
   "settings.themes.vibrancy.title": "窗口毛玻璃",
   "settings.themes.vibrancy.description":
     "让顶栏、状态栏和边槽呈现窗口后方的磨砂效果。面板保持不透明。",
-  "settings.themes.editorTheme": "编辑器主题",
-  "settings.themes.editorTheme.description":
-    "代码编辑器的语法配色。选「自动」会跟随应用主题。",
-  "settings.themes.editorTheme.auto": "自动（跟随应用主题）",
   "settings.themes.background": "背景",
   "settings.themes.replaceImage": "替换图片",
   "settings.themes.chooseImage": "选择图片",
@@ -171,8 +123,6 @@ export const zhCN: Record<keyof typeof en, string> = {
   "settings.themes.frameOpacityHint":
     "仅在未设置背景图时生效。数值越低，桌面透出得越多。",
   "settings.themes.blur": "模糊",
-  "settings.themes.dropHint":
-    "把图片拖到这里或点击选择。图片保存在本地，设置前不影响默认外观。",
   "settings.themes.error.notImage": "{file}：不是图片文件",
   "settings.themes.error.importFailed": "导入图片失败",
   "settings.themes.error.readFailed": "读取失败",
@@ -186,7 +136,6 @@ export const zhCN: Record<keyof typeof en, string> = {
     "这会将你自定义的所有快捷键恢复为出厂默认。此操作无法撤销。",
   "settings.shortcuts.resetAllAction": "全部重置",
   "settings.shortcuts.cancel": "取消",
-  "settings.shortcuts.reset": "重置",
   "settings.shortcuts.resetToDefault": "重置为默认",
   "settings.shortcuts.clear": "清除快捷键",
   "settings.shortcuts.unassigned": "未分配",
@@ -199,7 +148,6 @@ export const zhCN: Record<keyof typeof en, string> = {
   "settings.about.bundleId": "Bundle ID",
   "settings.about.license": "许可证",
   "settings.about.sourceCode": "源代码",
-  "settings.about.website": "官网",
   "settings.about.tagline": "开源终端模拟器",
   "settings.about.upToDate": "已是最新版本",
   "settings.about.checking": "检查中…",
@@ -212,50 +160,13 @@ export const zhCN: Record<keyof typeof en, string> = {
   "settings.about.viewOnGithub": "在 GitHub 上查看",
   "settings.about.reportIssue": "反馈问题",
 
-  // ── 设置：模型 ────────────────────────────────────────────────────────
-
-
-
   // ── 设置：通用（共享） ────────────────────────────────────────────────
   "settings.common.remove": "移除",
-  "settings.common.replace": "替换",
-  "settings.common.save": "保存",
-  "settings.common.cancel": "取消",
-  "settings.install.copyCommand": "复制安装命令",
-  "settings.lsp.languageServers": "语言服务器",
-  "settings.lsp.addCustomServer": "添加自定义服务器",
-  "settings.lsp.detectAgain": "重新检测",
-  "settings.lsp.removeServer": "移除服务器",
-  "settings.lsp.customServer": "自定义语言服务器",
-  "settings.lsp.checking": "检测中...",
-  "settings.lsp.notFound": "PATH 中未找到",
-  "settings.lsp.enable": "启用 {name} 语言服务器",
-  "settings.lsp.disable": "停用 {name} 语言服务器",
-  "settings.lsp.field.name": "名称",
-  "settings.lsp.field.command": "命令",
-  "settings.lsp.field.arguments": "参数",
-  "settings.lsp.field.extensions": "文件扩展名",
-  "settings.lsp.field.languageId": "LSP 语言 id",
-  "settings.lsp.field.rootMarkers": "根标记",
-  "settings.lsp.addServer": "添加服务器",
-  "settings.lsp.install.title": "安装 {name} 语言服务器",
-  "settings.lsp.install.descriptionPre": "Terax 在 PATH 中未找到",
-  "settings.lsp.install.descriptionPost":
-    "。安装后点击重新检测，即可启用该语言服务器。",
-  "settings.lsp.install.manual":
-    "请手动安装该自定义服务器，并确保其命令在 PATH 中可用。",
-  "settings.lsp.install.stillNotFound":
-    "仍未找到。请完成安装，并确认命令已在 PATH 中可用。",
-  "settings.lsp.install.documentation": "文档",
-  "settings.lsp.install.checking": "检测中...",
-  "settings.lsp.install.checkAgain": "重新检测",
 
   // ── 快捷键标签（`shortcut.<id>`） ─────────────────────────────────────
   "shortcut.commandPalette.open": "打开命令面板",
-  "shortcut.commandPalette.content": "在文件中查找",
   "shortcut.settings.open": "打开设置",
   "shortcut.tab.new": "新建标签页",
-  "shortcut.tab.newPreview": "新建网页预览",
   "shortcut.tab.close": "关闭标签页或面板",
   "shortcut.pane.splitRight": "向右拆分面板",
   "shortcut.pane.splitDown": "向下拆分面板",
@@ -266,7 +177,6 @@ export const zhCN: Record<keyof typeof en, string> = {
   "shortcut.pane.swapUp": "面板上移",
   "shortcut.pane.swapDown": "面板下移",
   "shortcut.terminal.clear": "清空终端",
-  "shortcut.terminal.toggleInput": "切换 Shell / AI 输入",
   "shortcut.tab.next": "下一个标签页",
   "shortcut.tab.prev": "上一个标签页",
   "shortcut.tab.selectByIndex": "跳转到标签页 1–9",
@@ -278,10 +188,6 @@ export const zhCN: Record<keyof typeof en, string> = {
   "shortcut.view.zoomOut": "缩小",
   "shortcut.view.zoomReset": "重置缩放",
   "shortcut.view.zenMode": "切换禅模式",
-  "shortcut.editor.undo": "撤销",
-  "shortcut.editor.redo": "重做",
-  "shortcut.editor.save": "保存文件",
-  "shortcut.editor.codeComplete": "触发代码补全",
 
   // ── 快捷键分组 ────────────────────────────────────────────────────────
   "shortcutGroup.General": "通用",
@@ -291,14 +197,6 @@ export const zhCN: Record<keyof typeof en, string> = {
   "shortcutGroup.Terminal": "终端",
   "shortcutGroup.View": "视图",
   "shortcutGroup.Search": "搜索",
-  "shortcutGroup.AI": "AI",
-  "shortcutGroup.Editor": "编辑器",
-
-  // ── 源码管理 ──────────────────────────────────────────────────────────
-
-  // ── Git 历史 ──────────────────────────────────────────────────────────
-
-  // ── Git 差异面板 ──────────────────────────────────────────────────────
 
   // ── 更新器 ────────────────────────────────────────────────────────────
   "updater.ready.title": "更新已就绪",
@@ -319,7 +217,6 @@ export const zhCN: Record<keyof typeof en, string> = {
   "header.settings.title": "设置",
   "header.commandPalette": "命令面板",
   "header.search.label": "搜索",
-  "header.search.gitLabel": "Git 搜索",
   "header.search.clear": "清除搜索",
   "header.window.minimize": "最小化",
   "header.window.maximize": "最大化",
@@ -334,15 +231,7 @@ export const zhCN: Record<keyof typeof en, string> = {
   "tab.closeAria": "关闭标签页",
   "tab.closeTabsToRight": "关闭右侧标签页",
   "tab.closeOtherTabs": "关闭其他标签页",
-  "tab.unsavedChanges": "有未保存的更改",
-  "tab.autoDetect": "自动检测",
-  "tab.mode": "模式：{name}",
-  "tab.showFewerLanguages": "↑ 收起语言",
-  "tab.showAllLanguages": "↓ 全部语言",
-  "tab.newMenu.terminal": "终端",
-  "tab.newMenu.preview": "预览",
   "tab.title.shell": "shell",
-  "tab.title.preview": "preview",
 
   // ── 空间 ──────────────────────────────────────────────────────────────
   "spaces.title": "空间",
@@ -358,57 +247,17 @@ export const zhCN: Record<keyof typeof en, string> = {
   "spaces.noTabs": "无标签页",
   "spaces.closeTabAria": "关闭标签页",
 
-  // ── 网页预览 ──────────────────────────────────────────────────────────
-  "preview.reload": "重新加载",
-  "preview.ports": "端口",
-  "preview.ports.title": "常用开发服务器端口",
-  "preview.url.placeholder": "http://localhost:3000",
-  "preview.openInSystemBrowser": "在系统浏览器中打开",
-  "preview.notice.enterUrl": "请输入 URL 或选择端口预设。",
-  "preview.notice.noServer": "：{port} 上没有监听的服务器。",
-  "preview.notice.checking": "检查中…",
-  "preview.notice.dismiss": "忽略",
-  "preview.xfo.hint":
-    "许多公共网站拒绝被嵌入（X-Frame-Options）。如果页面空白，请用外部浏览器打开。",
-  "preview.cookie.hint": "基于 Cookie 的登录在预览中可能无法使用。",
-  "preview.cookie.tooltip": "基于 Cookie 的登录在沙箱预览中可能无法使用。",
-  "preview.cookie.openInBrowser": "在浏览器中打开",
-  "preview.cookie.dismiss": "忽略",
-  "preview.cookie.dismissAria": "忽略 Cookie 登录提示",
-  "preview.iframe.title": "预览",
-  "preview.suspended.title": "预览已暂停",
-  "preview.suspended.body": "在后台停留后已释放以节省内存。",
-  "preview.suspended.reload": "重新加载",
-  "preview.empty.title": "暂无可预览的内容",
-  "preview.empty.before": "在上方输入 URL，或打开",
-  "preview.empty.after":
-    "下拉菜单直接跳转到正在运行的开发服务器。公共网站通常会阻止嵌入，如果页面空白，请通过链接图标在浏览器中打开。",
-
-  // ── Markdown 界面 ─────────────────────────────────────────────────────
-  "markdown.view.rendered": "渲染",
-  "markdown.view.raw": "源码",
-  "markdown.loading": "正在加载…",
-  "markdown.readFailed": "读取文件失败：{error}",
-  "markdown.binary": "二进制文件，无法渲染为 Markdown。",
-  "markdown.tooLarge": "文件为 {size} 字节，上限为 {limit}。",
-
   // ── 命令面板 ──────────────────────────────────────────────────────────
   "palette.title": "命令面板",
-  "palette.description": "运行命令、切换主题，或搜索你的工作区。",
-  "palette.placeholder.default":
-    "输入命令，> 查看历史，# 在文件中查找",
+  "palette.description": "运行命令或切换主题。",
+  "palette.placeholder.default": "输入命令，> 查看历史",
   "palette.placeholder.themes": "搜索主题...",
-  "palette.placeholder.content": "在文件中查找文本...",
   "palette.placeholder.history": "搜索命令历史...",
   "palette.group.themes": "主题",
-  "palette.group.contents": "内容",
   "palette.group.history": "命令历史",
   "palette.group.searchModes": "搜索模式",
   "palette.back": "返回",
   "palette.noThemes": "无主题",
-  "palette.noWorkspaceRoot": "无工作区根目录",
-  "palette.typeAtLeast": "请至少输入 {count} 个字符",
-  "palette.noMatches": "无匹配结果",
   "palette.noHistory": "无历史记录",
   "palette.openTerminalHistory": "打开终端以运行历史命令",
   "palette.searchFailed": "搜索失败",
@@ -416,7 +265,6 @@ export const zhCN: Record<keyof typeof en, string> = {
   "palette.searching": "正在搜索...",
   "palette.emptyHint": "未找到命令。输入 ? 查看搜索模式。",
   "palette.mode.history": "搜索命令历史",
-  "palette.mode.content": "在文件中查找文本",
   "palette.cmd.openSettings": "打开设置",
   "palette.cmd.changeTheme": "切换主题...",
   "palette.cmd.keyboardShortcuts": "键盘快捷键",
@@ -424,11 +272,9 @@ export const zhCN: Record<keyof typeof en, string> = {
   "palette.cmd.newSpace": "新建空间",
   "palette.cmd.switchSpace": "切换到 {name}",
   "palette.cmd.newTerminal": "新建终端",
-  "palette.cmd.newWebPreview": "新建网页预览",
   "palette.cmd.closeTabOrPane": "关闭标签页或窗格",
   "palette.cmd.splitPaneRight": "向右拆分窗格",
   "palette.cmd.splitPaneDown": "向下拆分窗格",
-  "palette.cmd.findContentInFiles": "在文件中查找内容",
   "palette.cmd.searchCommandHistory": "搜索命令历史",
   "palette.cmd.findInCurrentTab": "在当前标签页中查找",
   "palette.cmd.reason.noTerminalTab": "无终端标签页",
@@ -437,41 +283,16 @@ export const zhCN: Record<keyof typeof en, string> = {
   "palette.cmd.reason.currentSpace": "当前空间",
   "palette.cmd.reason.noSearchableView": "无可搜索的视图",
 
-  // ── 工作台应用界面（输入栏、关闭对话框） ─────────────────────────────
-  "app.input.shell": "Shell",
-  "app.input.ai": "AI",
-  "app.input.typeDirectly": "直接在终端中输入",
-  "app.input.branch": "分支：{branch}",
+  // ── 工作台应用界面（关闭对话框） ─────────────────────────────────────
   "app.close.cancel": "取消",
   "app.close.closeAnyway": "仍然关闭",
   "app.close.quitAnyway": "仍然退出",
   "app.close.checking": "检查中...",
-  "app.close.unsaved.title": "未保存的更改",
-  "app.close.unsaved.file": "「{name}」有未保存的更改。仍要关闭吗？",
-  "app.close.unsaved.generic": "此文件有未保存的更改。仍要关闭吗？",
   "app.close.terminal.title": "关闭终端？",
   "app.close.terminal.body": "有进程正在运行。关闭此标签页将终止它。",
   "app.close.optOut": "不再询问有关运行中进程的问题",
-  "app.close.deleted.file":
-    "「{name}」有未保存的更改。文件已被删除。仍要关闭吗？",
-  "app.close.deleted.generic":
-    "此文件有未保存的更改。文件已被删除。仍要关闭吗？",
-  "app.close.deleted.many":
-    "{count} 个文件有未保存的更改。它们已被删除。仍要全部关闭吗？",
   "app.close.tabsRight.title": "关闭右侧标签页",
   "app.close.otherTabs.title": "关闭其他标签页",
-  "app.close.many.dirtyOneNamed": "「{name}」有未保存的更改。仍要关闭吗？",
-  "app.close.many.dirtyOneGeneric": "1 个标签页有未保存的更改。仍要关闭吗？",
-  "app.close.many.mixed":
-    "{dirty}，且{busy}。关闭将丢弃更改并终止{processWord}。仍要关闭吗？",
-  "app.close.many.dirtyOnePhrase": "1 个标签页有未保存的更改",
-  "app.close.many.dirtyMany": "{count} 个标签页有未保存的更改",
-  "app.close.many.busyOne": "有进程正在运行",
-  "app.close.many.busyMany": "有 {count} 个进程正在运行",
-  "app.close.many.processOne": "该进程",
-  "app.close.many.processMany": "这些进程",
-  "app.close.many.dirtyOnly":
-    "{count} 个标签页有未保存的更改。关闭将丢弃它们。仍要关闭吗？",
   "app.close.many.busyRightOne":
     "右侧标签页中有进程正在运行。关闭将终止它。仍要关闭吗？",
   "app.close.many.busyRightMany":
@@ -481,11 +302,6 @@ export const zhCN: Record<keyof typeof en, string> = {
   "app.close.many.busyOtherMany":
     "其他标签页中有 {count} 个进程正在运行。关闭将终止它们。仍要关闭吗？",
   "app.close.quit.title": "退出 Terax？",
-  "app.close.app.dirtyOne": "1 个文件有未保存的更改",
-  "app.close.app.dirtyMany": "{count} 个文件有未保存的更改",
-  "app.close.app.both":
-    "仍有进程正在运行，且{dirty}。退出将终止它并丢弃这些更改。",
-  "app.close.app.dirtyOnly": "{dirty}。退出将丢弃它们。",
   "app.close.app.processOnly": "终端中仍有进程正在运行。退出将终止它。",
 
   // ── Command palette groups ──
@@ -495,94 +311,8 @@ export const zhCN: Record<keyof typeof en, string> = {
   "palette.group.panes": "窗格",
   "palette.group.search": "搜索",
 
-  // ── App ──
-  "app.workspace.dirtySwitch": "切换工作区前请保存或关闭未保存的编辑器标签页。",
-
-
-  "lsp.toast.failedToStart": "{name} 语言服务器启动失败",
-  "lsp.toast.stopped": "{name} 语言服务器已停止",
-  "lsp.toast.keepsCrashing": "{name} 语言服务器反复崩溃",
-  "lsp.toast.exited": "{name} 语言服务器已退出",
-  "lsp.reason.keptCrashing": "该服务器反复崩溃。",
-  "lsp.reason.givingUp": "已放弃此工作区。",
-  "lsp.locations.definitions": "定义",
-  "lsp.locations.references": "引用",
-
-  // ── Terminal blocks ──
-
-  // ── Terminal ──
-  "terminal.runCommand": "运行命令",
-  "terminal.inputPlaceholder": "运行命令  -  ↑ 历史  {shortcut} 切换到 AI",
-  "terminal.accessibleOutput": "终端输出。使用 Page Up 和 Page Down 浏览历史。",
-  "terminal.inputLabel": "终端输入",
-  "terminal.scrollbackLabel": "终端回滚区",
-  "terminal.error.display": "无法显示终端",
-  "terminal.error.start": "无法启动终端",
-  "terminal.error.preserved": "你的终端会话已保留。重试可恢复显示。",
-  "terminal.error.retry": "重试",
-  "terminal.error.retryDisplay": "重试显示",
   "terminal.outputPaused.title": "终端输出已暂停",
   "terminal.outputPaused.failed": "终端无法处理输出。请重新打开此终端以恢复。",
   "terminal.outputPaused.stalled": "正在等待终端连接。连接后将自动恢复传输。",
   "terminal.outputPaused.retry": "重试",
-
-  // ── Editor ──
-  "editor.search.find": "查找",
-  "editor.search.replace": "替换",
-  "editor.search.next": "下一个",
-  "editor.search.previous": "上一个",
-  "editor.search.selectAll": "全部",
-  "editor.search.matchCase": "区分大小写",
-  "editor.search.regexp": "正则",
-  "editor.search.byWord": "全词匹配",
-  "editor.search.replaceButton": "替换",
-  "editor.search.replaceAll": "全部替换",
-  "editor.search.close": "关闭",
-  "editor.search.currentMatch": "当前匹配",
-  "editor.search.onLine": "位于行",
-  "editor.search.replacedMatches": "已替换 $ 处匹配",
-  "editor.search.replacedMatchOnLine": "已替换第 $ 行的匹配",
-  "editor.gotoLine.label": "转到行",
-  "editor.gotoLine.go": "转到",
-  "editor.cm.completions": "补全",
-  "editor.cm.controlCharacter": "控制字符",
-  "editor.cm.diagnostics": "诊断",
-  "editor.cm.noDiagnostics": "无诊断",
-  "editor.cm.foldedCode": "已折叠代码",
-  "editor.cm.unfold": "展开",
-  "editor.cm.foldedLines": "已折叠行",
-  "editor.cm.unfoldedLines": "已展开行",
-  "editor.cm.to": "至",
-  "editor.cm.selectionDeleted": "已删除选区",
-  "editor.merge.accept": "接受",
-  "editor.merge.reject": "拒绝",
-  "editor.merge.revertChunk": "还原此区块",
-  "editor.merge.unchangedLines": "$ 行未更改",
-  "editor.conflict.title": "文件已在磁盘上更改",
-  "editor.conflict.description":
-    "{name} 在你还有未保存更改时被其他程序修改。覆盖以保留你的版本。",
-  "editor.conflict.overwrite": "覆盖",
-  "editor.format.lspFailed": "语言服务器格式化失败",
-  "editor.format.skippedTitle": "已跳过保存时格式化",
-  "editor.format.skippedNoFormatter":
-    "当前语言服务器没有格式化器。请在设置中选择一个外部格式化器（Python 用 Ruff、Prettier、rustfmt 等）。",
-  "editor.format.skippedNoServer":
-    "此文件没有激活的语言服务器。请在设置中启用一个，或选择外部格式化器。",
-  "editor.format.noCommand": "设置中未配置自定义格式化命令。",
-  "editor.format.timedOut": "{formatter} 超时",
-  "editor.format.failed": "{formatter} 格式化失败",
-  "editor.binaryFile": "二进制文件",
-  "editor.fileTooLarge": "文件过大",
-  "editor.syntaxDisabled": "语法功能已禁用",
-  "editor.previewUnsupported": "不支持预览",
-  "editor.openAnyway": "仍要打开",
-  "editor.saveToPreview": "保存以预览",
-  "editor.newFile.title": "新建文件",
-  "editor.newFile.description":
-    "文件名（相对于工作区根目录）。扩展名决定语言模式。",
-  "editor.newFile.cancel": "取消",
-  "editor.newFile.create": "创建",
-  "editor.newFile.error.nameRequired": "请输入名称",
-  "editor.newFile.error.relative": "路径必须是相对路径",
-  "editor.newFile.error.noRoot": "没有工作区根目录",
 };

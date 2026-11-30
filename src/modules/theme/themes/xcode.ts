@@ -4,7 +4,6 @@ export const xcode: Theme = {
   id: "xcode",
   name: "Xcode",
   description: "Apple's system colors with a systemBlue accent.",
-  editorTheme: { dark: "xcode-dark", light: "xcode-light" },
   variants: {
     dark: {
       colors: {

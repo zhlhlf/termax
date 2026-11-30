@@ -5,25 +5,18 @@ import type { Tab } from "@/modules/tabs";
 import { leafHasForegroundProcess, leafIds } from "@/modules/terminal";
 
 async function anyTerminalBusy(tabs: Tab[]): Promise<boolean> {
-  const leaves = tabs.flatMap((t) =>
-    t.kind === "terminal" ? leafIds(t.paneTree) : [],
-  );
+  const leaves = tabs.flatMap((t) => leafIds(t.paneTree));
   if (leaves.length === 0) return false;
   const checks = await Promise.all(leaves.map(leafHasForegroundProcess));
   return checks.some(Boolean);
 }
 
 export type AppCloseBlocker = {
-  dirtyEditors: number;
   busyTerminal: boolean;
 };
 
-/**
- * The opt-out only covers running processes, so it stays hidden whenever the
- * same prompt is also the last warning before discarding unsaved buffers.
- */
 export function canOptOutOfAppClosePrompt(blocker: AppCloseBlocker): boolean {
-  return blocker.busyTerminal && blocker.dirtyEditors === 0;
+  return blocker.busyTerminal;
 }
 
 export function useAppCloseGuard(tabsRef: RefObject<Tab[]>) {
@@ -38,17 +31,11 @@ export function useAppCloseGuard(tabsRef: RefObject<Tab[]>) {
       .onCloseRequested(async (event) => {
         if (forceClose.current) return;
         event.preventDefault();
-        // Opting out skips the per-leaf IPC entirely; it never relaxes the
-        // unsaved-changes guard below.
         const busyTerminal =
           usePreferencesStore.getState().confirmCloseRunningTerminal &&
           (await anyTerminalBusy(tabsRef.current));
-        // Count after the await so edits made during the IPC check are seen.
-        const dirtyEditors = tabsRef.current.filter(
-          (t) => t.kind === "editor" && t.dirty,
-        ).length;
-        if (dirtyEditors > 0 || busyTerminal) {
-          setPendingAppClose({ dirtyEditors, busyTerminal });
+        if (busyTerminal) {
+          setPendingAppClose({ busyTerminal });
         } else {
           forceClose.current = true;
           void getCurrentWindow().close();

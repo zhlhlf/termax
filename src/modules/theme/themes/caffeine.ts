@@ -4,7 +4,6 @@ export const caffeine: Theme = {
   id: "caffeine",
   name: "Caffeine",
   description: "Warm coffee tones — cream and espresso.",
-  editorTheme: { dark: "copilot", light: "github-light" },
   variants: {
     dark: {
       colors: {

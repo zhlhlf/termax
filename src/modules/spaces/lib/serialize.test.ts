@@ -25,7 +25,7 @@ function term(over: Partial<Extract<Tab, { kind: "terminal" }>>): Tab {
 }
 
 describe("serializeTabs", () => {
-  it("drops transient kinds", () => {
+  it("only serializes terminal tabs", () => {
     const tabs: Tab[] = [
       term({ id: 1 }),
       {
@@ -36,10 +36,10 @@ describe("serializeTabs", () => {
         path: "/a/x.ts",
         dirty: false,
         preview: false,
-      },
+      } as unknown as Tab,
     ];
     const out = serializeTabs(tabs);
-    expect(out.map((t) => t.kind)).toEqual(["terminal", "editor"]);
+    expect(out.map((t) => t.kind)).toEqual(["terminal"]);
   });
 
   it("marks the active leaf in a split tree", () => {
@@ -129,18 +129,13 @@ describe("hydrateTabs", () => {
     ).toEqual([]);
   });
 
-  it("hydrates editor/preview/markdown as cold with derived titles", () => {
+  it("skips legacy editor/preview/markdown entries", () => {
     const serialized: SerializedTab[] = [
       { kind: "editor", path: "/a/foo.ts" },
       { kind: "preview", url: "http://localhost:5173/x" },
       { kind: "markdown", path: "/a/README.md" },
     ];
     const out = hydrateTabs(serialized, "s1", counter());
-    expect(out.every((t) => t.cold === true)).toBe(true);
-    expect(out.map((t) => t.title)).toEqual([
-      "foo.ts",
-      "localhost:5173",
-      "README.md",
-    ]);
+    expect(out).toEqual([]);
   });
 });

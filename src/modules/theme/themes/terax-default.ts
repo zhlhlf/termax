@@ -10,7 +10,6 @@ export const teraxDefault: Theme = {
   id: "terax-default",
   name: "Terax Default",
   description: "Clean neutral greys with a full-color terminal.",
-  editorTheme: { dark: "github-dark", light: "github-light" },
   variants: {
     light: {},
     dark: {},

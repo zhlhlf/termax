@@ -43,11 +43,6 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => ({
   resolve: {
     alias: {
       "@": path.resolve(rootDir, "./src"),
-      // Shim keeps the ~117 kB CJS protocol package out of the bundle.
-      "vscode-languageserver-protocol": path.resolve(
-        rootDir,
-        "./src/modules/lsp/lib/protocolShim.ts",
-      ),
     },
   },
   build: {
@@ -70,11 +65,8 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => ({
       },
       output: {
         manualChunks(id: string) {
-          // Vite's __vitePreload helper is a virtual module. Left to Rollup it
-          // gets hoisted into whichever chunk it happens to land in (observed:
-          // the 480kB streamdown chunk), and since every lazy importer pulls the
-          // helper, that heavy chunk gets dragged into the eager startup graph.
-          // Pin it to the always-eager react chunk so it costs nothing extra.
+          // Vite's __vitePreload helper is a virtual module. Pin it to the
+          // always-eager react chunk so it costs nothing extra.
           if (id.includes("vite/preload-helper") || id.includes("/vite/dist/"))
             return "react";
 
@@ -83,9 +75,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => ({
           if (id.includes("/xterm/") || id.includes("@xterm/")) return "xterm";
 
           // Ubiquitous styling utils used by `cn()` on nearly every eager
-          // component. Left unassigned, Rollup absorbs them into whichever
-          // feature chunk claims them first (observed: streamdown), dragging
-          // that heavy chunk into the eager graph. Pin them to react (eager).
+          // component. Pin them to react (eager).
           if (
             id.includes("/clsx/") ||
             id.includes("/tailwind-merge/") ||
@@ -94,28 +84,6 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => ({
             return "react";
 
 
-          // Lang packs and legacy modes are dynamically imported by
-          // languageResolver; give each its own named chunk so they load on
-          // demand instead of being glued into the codemirror core chunk.
-          // (bundle audit, issue #551)
-          {
-            const m = id.match(/@codemirror\/lang-([\w-]+)/);
-            if (m) return `cm-lang-${m[1]}`;
-          }
-          {
-            const m = id.match(/@codemirror\/legacy-modes\/mode\/([\w-]+)/);
-            if (m) return `cm-legacy-${m[1]}`;
-          }
-          if (id.includes("@replit/codemirror-lang-svelte"))
-            return "cm-lang-svelte";
-          if (
-            id.includes("@codemirror/") ||
-            id.includes("@uiw/codemirror") ||
-            id.includes("@replit/codemirror")
-          )
-            return "codemirror";
-          if (id.includes("/streamdown/") || id.includes("@streamdown/"))
-            return "streamdown";
           if (
             id.includes("/react-dom/") ||
             id.includes("/react/") ||

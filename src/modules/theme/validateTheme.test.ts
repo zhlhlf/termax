@@ -133,19 +133,17 @@ describe("validateTheme", () => {
     });
   });
 
-  it("captures optional author, description, and editor theme", () => {
+  it("captures optional author and description", () => {
     const result = validateTheme(
       baseTheme({
         author: "me",
         description: "a theme",
-        editorTheme: { dark: "tokyo" },
       }),
     );
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.theme.author).toBe("me");
       expect(result.theme.description).toBe("a theme");
-      expect(result.theme.editorTheme).toEqual({ dark: "tokyo" });
     }
   });
 });

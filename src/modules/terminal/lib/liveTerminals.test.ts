@@ -26,19 +26,10 @@ describe("selectLiveTerminals", () => {
     expect(live.map((t) => t.id)).toEqual([2]);
   });
 
-  it("keeps warm terminals across spaces and ignores non-terminal kinds", () => {
+  it("keeps warm terminals across spaces", () => {
     const tabs: Tab[] = [
       term(1, { spaceId: "a" }),
       term(2, { spaceId: "b" }),
-      {
-        id: 3,
-        kind: "editor",
-        spaceId: "a",
-        title: "x",
-        path: "/x.ts",
-        dirty: false,
-        preview: false,
-      },
     ];
     expect(selectLiveTerminals(tabs).map((t) => t.id)).toEqual([1, 2]);
   });

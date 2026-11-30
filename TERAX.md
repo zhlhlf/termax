@@ -23,7 +23,7 @@ pnpm lint
 cd src-tauri && cargo check --all-targets
 ```
 
-A change to PTY spawning, workspace authorization, file IO, IPC, or renderer lifecycle needs a focused test that locks the invariant.
+A change to PTY spawning, workspace authorization, path normalization, IPC, or renderer lifecycle needs a focused test that locks the invariant.
 
 ## Architecture
 
@@ -32,10 +32,8 @@ A change to PTY spawning, workspace authorization, file IO, IPC, or renderer lif
 The webview does not access the filesystem, processes, or shells directly. Rust owns OS access and exposes a narrow IPC surface:
 
 - `pty::*`: long-lived interactive sessions, raw input, credit-based output, exit reporting, and workspace-gated spawning.
-- `fs::*`: editor IO, search, grep, glob, and mutation.
 - `shell::*`: one-shot and background shell helpers used by non-interactive features.
 - `workspace::*`: authorized workspace roots and WSL helpers.
-- `lsp::*`: language-server process hosting and framed JSON-RPC transport.
 - `history::*`: command history used by the command palette.
 - `control::*`: authenticated local control bridge.
 - `open_settings_window`: separate settings webview.
@@ -47,19 +45,16 @@ Shells are native. Terax does not inject profiles or wrapper scripts. `shell_ini
 
 - `app/`: workspace composition, tabs, panes, command handling, global shortcuts.
 - `modules/terminal/`: xterm sessions, renderer pool, PTY transport, and tab lifecycle.
-- `modules/editor/`: CodeMirror editor stack, buffers, formatting, themes, and LSP integration.
 - `modules/settings/`: settings app and persistence.
-- `modules/markdown/`: preview rendering.
 - `modules/spaces/`: workspace spaces and persisted layout.
 - `modules/command-palette/`: command catalog and palette.
 - `modules/shortcuts/`: keyboard shortcut registry and matching.
 
-Tabs and panes may contain terminal, editor, markdown, or web preview leaves.
+Tabs and panes contain terminal leaves only. New tabs open a terminal directly.
 
 ## Security
 
-- PTY spawn and file commands go through the workspace authorization registry.
-- File mutation commands validate paths before touching disk.
+- PTY spawn and workspace commands go through the authorization registry.
 - IPC commands are registered explicitly; webview plugin APIs are capability-gated.
 - Local control credentials are scoped to the local loopback and never logged.
 
@@ -78,3 +73,4 @@ Tabs and panes may contain terminal, editor, markdown, or web preview leaves.
 - Terminal input sends CR (`\r`) for Enter.
 - Windows shell priority is PowerShell 7, Windows PowerShell, then cmd. Unix uses the selected shell resolved from the user environment.
 - The updater, window state, autostart, clipboard, opener, OS metadata, log, process, and store plugins remain wired only where needed.
+- Installers do not register Terax as a default handler for user files.

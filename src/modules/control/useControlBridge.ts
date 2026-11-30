@@ -1,7 +1,6 @@
 import { DEFAULT_SPACE_ID, type Tab } from "@/modules/tabs/lib/useTabs";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type RefObject, useEffect } from "react";
 import { resolveControlContext } from "./lib/context";
 import { createReadinessQueue } from "./lib/readiness";
@@ -26,18 +25,11 @@ type FrontendResponse = {
   error?: ControlError;
 };
 
-type OpenRequest = {
-  path: string;
-  line?: number;
-  focus: boolean;
-};
-
 type UseControlBridgeOptions = {
   ready: boolean;
   tabsRef: RefObject<Tab[]>;
   activeTabIdRef: RefObject<number>;
   activeSpaceIdRef: RefObject<string | null>;
-  onOpen: (request: OpenRequest & { spaceId: string }) => number | null;
 };
 
 class RequestError extends Error {
@@ -47,36 +39,6 @@ class RequestError extends Error {
   ) {
     super(message);
   }
-}
-
-export function parseOpenRequest(params: unknown): OpenRequest {
-  if (typeof params !== "object" || params === null) {
-    throw new RequestError("invalid_params", "open parameters are required");
-  }
-  const value = params as Record<string, unknown>;
-  if (typeof value.path !== "string" || value.path.length === 0) {
-    throw new RequestError("invalid_params", "open path is required");
-  }
-  if (
-    value.line !== undefined &&
-    (!Number.isSafeInteger(value.line) || (value.line as number) < 1)
-  ) {
-    throw new RequestError("invalid_params", "line must be a positive integer");
-  }
-  if (value.column !== undefined) {
-    throw new RequestError(
-      "unsupported_parameter",
-      "column targeting is not supported yet",
-    );
-  }
-  if (value.focus !== undefined && typeof value.focus !== "boolean") {
-    throw new RequestError("invalid_params", "focus must be a boolean");
-  }
-  return {
-    path: value.path,
-    line: value.line as number | undefined,
-    focus: (value.focus as boolean | undefined) ?? true,
-  };
 }
 
 const setFrontendReady = createReadinessQueue((ready) =>
@@ -101,7 +63,6 @@ export function useControlBridge({
   tabsRef,
   activeTabIdRef,
   activeSpaceIdRef,
-  onOpen,
 }: UseControlBridgeOptions): void {
   useEffect(() => {
     if (!ready) return;
@@ -118,42 +79,6 @@ export function useControlBridge({
         );
         if (request.method === "identify") {
           await respond(request.id, { ok: true, result: context });
-          return;
-        }
-        if (request.method === "open") {
-          const open = parseOpenRequest(request.params);
-          let focused = false;
-          if (open.focus) {
-            const window = getCurrentWindow();
-            try {
-              await window.show();
-              await window.setFocus();
-              focused = true;
-            } catch (error) {
-              console.warn("[terax] could not focus control target:", error);
-            }
-          }
-          const tabId = onOpen({ ...open, spaceId: context.space_id });
-          if (tabId === null) {
-            throw new RequestError(
-              "open_failed",
-              "Terax could not create an editor tab",
-            );
-          }
-          await new Promise<void>((resolve) =>
-            requestAnimationFrame(() => resolve()),
-          );
-          await respond(request.id, {
-            ok: true,
-            result: {
-              path: open.path,
-              line: open.line ?? null,
-              tab_id: tabId,
-              space_id: context.space_id,
-              focus_requested: open.focus,
-              focused,
-            },
-          });
           return;
         }
         throw new RequestError(
@@ -195,5 +120,5 @@ export function useControlBridge({
         console.error("[terax] control bridge cleanup failed:", error);
       });
     };
-  }, [ready, tabsRef, activeTabIdRef, activeSpaceIdRef, onOpen]);
+  }, [ready, tabsRef, activeTabIdRef, activeSpaceIdRef]);
 }

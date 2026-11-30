@@ -10,13 +10,11 @@ import {
   KeyboardIcon,
   PaintBoardIcon,
   Settings01Icon,
-  SourceCodeIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { type JSX, useEffect, useState } from "react";
 import { AboutSection } from "./sections/AboutSection";
-import { EditorSection } from "./sections/EditorSection";
 import { GeneralSection } from "./sections/GeneralSection";
 import { ShortcutsSection } from "./sections/ShortcutsSection";
 import { ThemesSection } from "./sections/ThemesSection";
@@ -32,12 +30,6 @@ const TABS: {
     label: "settings.tab.general",
     icon: Settings01Icon,
     component: GeneralSection,
-  },
-  {
-    id: "editor",
-    label: "settings.tab.editor",
-    icon: SourceCodeIcon,
-    component: EditorSection,
   },
   {
     id: "themes",
@@ -61,7 +53,6 @@ const TABS: {
 
 const VALID_TABS: SettingsTab[] = [
   "general",
-  "editor",
   "themes",
   "shortcuts",
   "about",
@@ -71,7 +62,6 @@ function readInitialTab(): SettingsTab {
   if (typeof window === "undefined") return "general";
   const url = new URL(window.location.href);
   const t = url.searchParams.get("tab");
-  // Back-compat: legacy "ai" / "connections" → "models".
   if (t && (VALID_TABS as string[]).includes(t)) return t as SettingsTab;
   return "general";
 }

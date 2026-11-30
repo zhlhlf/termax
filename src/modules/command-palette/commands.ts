@@ -4,8 +4,6 @@ import { leafIds } from "@/modules/terminal";
 import {
   Cancel01Icon,
   DashboardSquare01Icon,
-  FileSearchIcon,
-  Globe02Icon,
   KeyboardIcon,
   LayoutTwoColumnIcon,
   LayoutTwoRowIcon,
@@ -30,7 +28,6 @@ export type CommandPaletteActionContext = {
   searchTarget: SearchTarget;
   home: string | null;
   openNewTab: () => void;
-  openNewPreview: () => void;
   closeActiveTabOrPane: () => void;
   splitPaneRight: () => void;
   splitPaneDown: () => void;
@@ -148,16 +145,6 @@ export function createCommandItems(
       run: ctx.openNewTab,
     },
     {
-      id: "tab.newPreview",
-      title: "New web preview",
-      titleKey: "palette.cmd.newWebPreview",
-      group: "Tabs",
-      keywords: ["browser", "web", "localhost", "preview"],
-      icon: Globe02Icon,
-      shortcutId: "tab.newPreview",
-      run: ctx.openNewPreview,
-    },
-    {
       id: "tab.close",
       title: "Close tab or pane",
       titleKey: "palette.cmd.closeTabOrPane",
@@ -194,16 +181,6 @@ export function createCommandItems(
       run: ctx.splitPaneDown,
     },
     {
-      id: "search.content",
-      title: "Find content in files",
-      titleKey: "palette.cmd.findContentInFiles",
-      group: "Search",
-      keywords: ["grep", "ripgrep", "text", "contents", "search in files"],
-      icon: FileSearchIcon,
-      trailing: "#",
-      run: noop,
-    },
-    {
       id: "history.open",
       title: "Search command history",
       titleKey: "palette.cmd.searchCommandHistory",
@@ -218,7 +195,7 @@ export function createCommandItems(
       title: "Find in current tab",
       titleKey: "palette.cmd.findInCurrentTab",
       group: "Search",
-      keywords: ["find", "terminal", "editor", "current"],
+      keywords: ["find", "terminal", "current"],
       icon: Search01Icon,
       shortcutId: "search.focus",
       disabledReason: ctx.searchTarget ? undefined : "No searchable view",

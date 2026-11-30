@@ -6,9 +6,7 @@ import { IS_MAC, IS_WINDOWS, MOD_PROP } from "@/lib/platform";
 
 export type ShortcutId =
   | "commandPalette.open"
-  | "commandPalette.content"
   | "tab.new"
-  | "tab.newPreview"
   | "tab.close"
   | "tab.next"
   | "tab.prev"
@@ -25,17 +23,12 @@ export type ShortcutId =
   | "pane.swapUp"
   | "pane.swapDown"
   | "terminal.clear"
-  | "terminal.toggleInput"
   | "search.focus"
   | "view.zoomIn"
   | "view.zoomOut"
   | "view.zoomReset"
   | "view.zenMode"
-  | "settings.open"
-  | "editor.undo"
-  | "editor.redo"
-  | "editor.save"
-  | "editor.codeComplete";
+  | "settings.open";
 
 export type ShortcutGroup =
   | "General"
@@ -44,8 +37,7 @@ export type ShortcutGroup =
   | "Panes"
   | "Terminal"
   | "Search"
-  | "View"
-  | "Editor";
+  | "View";
 
 export type KeyBinding = {
   key: string;
@@ -78,12 +70,6 @@ export const SHORTCUTS: Shortcut[] = [
     defaultBindings: [{ [MOD_PROP]: true, key: "p" }],
   },
   {
-    id: "commandPalette.content",
-    label: "shortcut.commandPalette.content",
-    group: "General",
-    defaultBindings: [{ [MOD_PROP]: true, shift: true, key: "p" }],
-  },
-  {
     id: "settings.open",
     label: "shortcut.settings.open",
     group: "General",
@@ -94,13 +80,6 @@ export const SHORTCUTS: Shortcut[] = [
     label: "shortcut.tab.new",
     group: "Tabs",
     defaultBindings: tabDefaultBindings("t"),
-  },
-  {
-    id: "tab.newPreview",
-    label: "shortcut.tab.newPreview",
-    group: "Tabs",
-    // Cmd/Ctrl+P now opens the command palette, so web preview moves here.
-    defaultBindings: [{ [MOD_PROP]: true, shift: true, key: "o" }],
   },
   {
     id: "tab.close",
@@ -164,12 +143,6 @@ export const SHORTCUTS: Shortcut[] = [
     // macOS — on other platforms Ctrl+K is readline's kill-line, so we leave it
     // unbound and let users assign their own in settings.
     defaultBindings: IS_MAC ? [{ meta: true, key: "k" }] : [],
-  },
-  {
-    id: "terminal.toggleInput",
-    label: "shortcut.terminal.toggleInput",
-    group: "Terminal",
-    defaultBindings: [{ [MOD_PROP]: true, key: "u" }],
   },
   {
     id: "tab.next",
@@ -247,38 +220,6 @@ export const SHORTCUTS: Shortcut[] = [
     group: "View",
     defaultBindings: [{ [MOD_PROP]: true, shift: true, key: "'" }],
   },
-  // Editor undo/redo: App.tsx registers handlers and useGlobalShortcuts
-  // preventDefaults on match. Keep Mod+Y and add macOS Mod+Shift+Z (#941).
-  // Still excluded from the customization UI in ShortcutsSection.
-  {
-    id: "editor.undo",
-    label: "shortcut.editor.undo",
-    group: "Editor",
-    defaultBindings: [{ [MOD_PROP]: true, key: "z" }],
-  },
-  {
-    id: "editor.redo",
-    label: "shortcut.editor.redo",
-    group: "Editor",
-    defaultBindings: [
-      { [MOD_PROP]: true, key: "y" },
-      { [MOD_PROP]: true, shift: true, key: "z" },
-    ],
-  },
-  // Mod+S at the app layer so WKWebView cannot steal "Save Page" (#969).
-  // CodeMirror also binds Mod-s; the global handler preventDefaults first.
-  {
-    id: "editor.save",
-    label: "shortcut.editor.save",
-    group: "Editor",
-    defaultBindings: [{ [MOD_PROP]: true, key: "s" }],
-  },
-  {
-    id: "editor.codeComplete",
-    label: "shortcut.editor.codeComplete",
-    group: "Editor",
-    defaultBindings: [{ ctrl: true, key: " " }],
-  },
 ];
 
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
@@ -288,7 +229,6 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   "Terminal",
   "View",
   "Search",
-  "Editor",
 ];
 
 /**

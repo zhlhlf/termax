@@ -15,6 +15,6 @@ describe("shouldDisablePaneSwapShortcut", () => {
 
   it("rejects unrelated shortcuts", () => {
     expect(shouldDisablePaneSwapShortcut("pane.focusNext", null)).toBe(false);
-    expect(shouldDisablePaneSwapShortcut("editor.undo", 1)).toBe(false);
+    expect(shouldDisablePaneSwapShortcut("tab.new", 1)).toBe(false);
   });
 });

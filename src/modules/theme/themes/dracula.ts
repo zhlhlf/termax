@@ -4,7 +4,6 @@ export const dracula: Theme = {
   id: "dracula",
   name: "Dracula",
   description: "The classic high-contrast purple dark theme.",
-  editorTheme: { dark: "dracula" },
   variants: {
     dark: {
       colors: {

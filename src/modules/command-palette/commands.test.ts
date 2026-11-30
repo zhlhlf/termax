@@ -28,7 +28,6 @@ function baseContext(
     spaces: [],
     activeSpaceId: null,
     openNewTab: noop,
-    openNewPreview: noop,
     closeActiveTabOrPane: noop,
     splitPaneRight: noop,
     splitPaneDown: noop,
@@ -55,10 +54,7 @@ describe("createCommandItems", () => {
   });
 
   it("disables split when there is no terminal tab", () => {
-    const editorTab = { ...terminalTab(1), kind: "editor" } as unknown as Tab;
-    expect(reasonById({ tabs: [editorTab] }, "pane.splitRight")).toBe(
-      "No terminal tab",
-    );
+    expect(reasonById({ tabs: [] }, "pane.splitRight")).toBe("No terminal tab");
   });
 
   it("disables close on the last tab with a single pane", () => {

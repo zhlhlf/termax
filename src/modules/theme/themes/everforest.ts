@@ -4,7 +4,6 @@ export const everforest: Theme = {
   id: "everforest",
   name: "Everforest",
   description: "Soft, low-contrast green forest palette.",
-  editorTheme: { dark: "everforest", light: "everforest-light" },
   variants: {
     dark: {
       colors: {

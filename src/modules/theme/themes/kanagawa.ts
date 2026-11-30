@@ -4,7 +4,6 @@ export const kanagawa: Theme = {
   id: "kanagawa",
   name: "Kanagawa",
   description: "Inky dark inspired by Hokusai; warm Lotus light.",
-  editorTheme: { dark: "kanagawa", light: "kanagawa-lotus" },
   variants: {
     dark: {
       colors: {

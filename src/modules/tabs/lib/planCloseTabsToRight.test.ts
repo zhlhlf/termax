@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { planCloseTabsToRight, type Tab } from "./useTabs";
 
-function tab(id: number, spaceId: string, kind: Tab["kind"] = "editor"): Tab {
+function tab(id: number, spaceId: string): Tab {
   return {
     id,
-    kind,
+    kind: "terminal",
     spaceId,
     title: `tab-${id}`,
-    path: `/file-${id}`,
-    dirty: false,
-    preview: false,
-  } as Tab;
+    paneTree: { kind: "leaf", id: id * 10 },
+    activeLeafId: id * 10,
+  };
 }
 
 describe("planCloseTabsToRight", () => {

@@ -1,28 +1,14 @@
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { usePreferencesStore } from "@/modules/settings/preferences";
 import {
-  EDITOR_THEME_AUTO,
-  EDITOR_THEME_LABELS,
-  EDITOR_THEME_MODE,
-  EDITOR_THEMES,
-  type EditorThemePref,
   setBackgroundBlur,
   setBackgroundImageId,
   setBackgroundKind,
   setBackgroundOpacity,
-  setEditorTheme,
   setFrameOpacity,
   setWindowVibrancy,
 } from "@/modules/settings/store";
@@ -35,14 +21,10 @@ import {
   deleteCustomTheme,
   saveCustomTheme,
 } from "@/modules/theme/customThemes";
-import { deleteThemeFile, emitThemeEdit } from "@/modules/theme/themeFiles";
 import { listBuiltinThemes } from "@/modules/theme/themes";
 import { DEFAULT_THEME_ID } from "@/modules/theme/types";
 import { validateTheme } from "@/modules/theme/validateTheme";
 import { type Backdrop, getBackdropKind } from "@/modules/theme/vibrancy";
-import { Edit02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SectionHeader } from "../components/SectionHeader";
 import { SettingRow } from "../components/SettingRow";
@@ -65,17 +47,6 @@ export function ThemesSection() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bgInputRef = useRef<HTMLInputElement | null>(null);
 
-  const onCreateTheme = () => {
-    void emitThemeEdit({ action: "create" });
-    void getCurrentWindow().hide();
-  };
-
-  const onEditTheme = (id: string) => {
-    void emitThemeEdit({ action: "edit", id });
-    void getCurrentWindow().hide();
-  };
-
-  const editorThemePref = usePreferencesStore((s) => s.editorTheme);
   const backgroundKind = usePreferencesStore((s) => s.backgroundKind);
   const backgroundImageId = usePreferencesStore((s) => s.backgroundImageId);
   const backgroundOpacity = usePreferencesStore((s) => s.backgroundOpacity);
@@ -122,7 +93,6 @@ export function ThemesSection() {
   const onRemoveCustomTheme = async (id: string) => {
     if (themeId === id) setThemeId(DEFAULT_THEME_ID);
     await deleteCustomTheme(id);
-    void deleteThemeFile(id);
   };
 
   const onPickBgFile = () => bgInputRef.current?.click();
@@ -192,15 +162,6 @@ export function ThemesSection() {
         <div className="flex items-center justify-between">
           <Label>{t("settings.themes.theme")}</Label>
           <div className="flex items-center gap-1.5">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1.5 px-2 text-[11px]"
-              onClick={onCreateTheme}
-            >
-              <HugeiconsIcon icon={PlusSignIcon} size={11} strokeWidth={2} />
-              {t("settings.themes.create")}
-            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -282,23 +243,6 @@ export function ThemesSection() {
                   <span className="ml-1 flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
                     <span
                       role="button"
-                      aria-label={t("settings.themes.editTheme", {
-                        name: theme.name,
-                      })}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEditTheme(theme.id);
-                      }}
-                    >
-                      <HugeiconsIcon
-                        icon={Edit02Icon}
-                        size={12}
-                        strokeWidth={1.75}
-                      />
-                    </span>
-                    <span
-                      role="button"
                       aria-label={t("settings.themes.removeTheme", {
                         name: theme.name,
                       })}
@@ -315,47 +259,6 @@ export function ThemesSection() {
               </button>
             );
           })}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-col">
-            <Label>{t("settings.themes.editorTheme")}</Label>
-            <span className="text-[11px] text-muted-foreground">
-              {t("settings.themes.editorTheme.description")}
-            </span>
-          </div>
-          <Select
-            value={editorThemePref}
-            onValueChange={(v) => void setEditorTheme(v as EditorThemePref)}
-          >
-            <SelectTrigger size="sm" className="h-8 w-44 text-[12px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={EDITOR_THEME_AUTO} className="text-[12px]">
-                {t("settings.themes.editorTheme.auto")}
-              </SelectItem>
-              <SelectSeparator />
-              {[...EDITOR_THEMES]
-                .sort(
-                  (a, b) =>
-                    (EDITOR_THEME_MODE[a] === resolvedMode ? 0 : 1) -
-                    (EDITOR_THEME_MODE[b] === resolvedMode ? 0 : 1),
-                )
-                .map((id) => (
-                  <SelectItem
-                    key={id}
-                    value={id}
-                    disabled={EDITOR_THEME_MODE[id] !== resolvedMode}
-                    className="text-[12px]"
-                  >
-                    {EDITOR_THEME_LABELS[id]}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
         </div>
       </div>
 

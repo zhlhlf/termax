@@ -1,8 +1,6 @@
-import { type RefObject, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { homeDir } from "@tauri-apps/api/path";
-import { t } from "@/lib/i18n";
 import { native } from "@/lib/native";
-import type { Tab } from "@/modules/tabs";
 import {
   getWslHome,
   LOCAL_WORKSPACE,
@@ -16,7 +14,6 @@ async function resolveEnvHome(env: WorkspaceEnv): Promise<string> {
 }
 
 type Params = {
-  tabsRef: RefObject<Tab[]>;
   workspaceEnv: WorkspaceEnv;
   setWorkspaceEnv: (env: WorkspaceEnv) => void;
   resetWorkspace: (home?: string) => void;
@@ -30,7 +27,6 @@ type Params = {
  * adoptWorkspaceEnv applies a space's env + home on restore, without teardown.
  */
 export function useWorkspaceSwitcher({
-  tabsRef,
   workspaceEnv,
   setWorkspaceEnv,
   resetWorkspace,
@@ -81,12 +77,6 @@ export function useWorkspaceSwitcher({
       ) {
         return false;
       }
-      const dirty = tabsRef.current.some((t) => t.kind === "editor" && t.dirty);
-      if (dirty) {
-        window.alert(t("app.workspace.dirtySwitch"));
-        return false;
-      }
-
       let nextHome: string;
       try {
         nextHome = await resolveEnvHome(env);
@@ -105,7 +95,6 @@ export function useWorkspaceSwitcher({
       workspaceEnv,
       setWorkspaceEnv,
       resetWorkspace,
-      tabsRef,
       clearWorkspaceState,
       authorizeHome,
     ],

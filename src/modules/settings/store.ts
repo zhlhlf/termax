@@ -12,93 +12,6 @@ export type BackgroundKind = "none" | "image";
 
 export type TerminalCursorStyle = "bar" | "block" | "underline";
 
-export const EDITOR_THEMES = [
-  "kanagawa",
-  "kanagawa-lotus",
-  "kanagawa-dragon",
-  "tokyo-night",
-  "catppuccin-mocha",
-  "catppuccin-latte",
-  "rose-pine",
-  "rose-pine-dawn",
-  "everforest",
-  "everforest-light",
-  "dracula",
-  "solarized-dark",
-  "solarized-light",
-  "nord",
-  "gruvbox-dark",
-  "atomone",
-  "aura",
-  "copilot",
-  "github-dark",
-  "github-light",
-  "xcode-dark",
-  "xcode-light",
-] as const;
-
-export type EditorThemeId = (typeof EDITOR_THEMES)[number];
-
-/** "auto" follows the active app theme's editorTheme pairing (resolved live). */
-export const EDITOR_THEME_AUTO = "auto" as const;
-export type EditorThemePref = typeof EDITOR_THEME_AUTO | EditorThemeId;
-
-export function isEditorThemeId(v: unknown): v is EditorThemeId {
-  return (
-    typeof v === "string" && (EDITOR_THEMES as readonly string[]).includes(v)
-  );
-}
-
-export const EDITOR_THEME_MODE: Record<EditorThemeId, "light" | "dark"> = {
-  kanagawa: "dark",
-  "kanagawa-lotus": "light",
-  "kanagawa-dragon": "dark",
-  "tokyo-night": "dark",
-  "catppuccin-mocha": "dark",
-  "catppuccin-latte": "light",
-  "rose-pine": "dark",
-  "rose-pine-dawn": "light",
-  everforest: "dark",
-  "everforest-light": "light",
-  dracula: "dark",
-  "solarized-dark": "dark",
-  "solarized-light": "light",
-  nord: "dark",
-  "gruvbox-dark": "dark",
-  atomone: "dark",
-  aura: "dark",
-  copilot: "dark",
-  "github-dark": "dark",
-  "github-light": "light",
-  "xcode-dark": "dark",
-  "xcode-light": "light",
-};
-
-export const EDITOR_THEME_LABELS: Record<EditorThemeId, string> = {
-  kanagawa: "Kanagawa Wave",
-  "kanagawa-lotus": "Kanagawa Lotus",
-  "kanagawa-dragon": "Kanagawa Dragon",
-  "tokyo-night": "Tokyo Night",
-  "catppuccin-mocha": "Catppuccin Mocha",
-  "catppuccin-latte": "Catppuccin Latte",
-  "rose-pine": "Ros茅 Pine",
-  "rose-pine-dawn": "Ros茅 Pine Dawn",
-  everforest: "Everforest Dark",
-  "everforest-light": "Everforest Light",
-  dracula: "Dracula",
-  "solarized-dark": "Solarized Dark",
-  "solarized-light": "Solarized Light",
-  nord: "Nord",
-  "gruvbox-dark": "Gruvbox Dark",
-  atomone: "Atom One",
-  aura: "Aura",
-  copilot: "Copilot",
-  "github-dark": "GitHub Dark",
-  "github-light": "GitHub Light",
-  "xcode-dark": "Xcode Dark",
-  "xcode-light": "Xcode Light",
-};
-
 export type Preferences = {
   theme: ThemePref;
   themeId: string;
@@ -110,14 +23,8 @@ export type Preferences = {
    *  Drives both the main window and the settings window. */
   frameOpacity: number;
   windowVibrancy: boolean;
-  editorTheme: EditorThemePref;
-  editorFontSize: number;
-  customInstructions: string;
   autostart: boolean;
   restoreWindowState: boolean;
-  vimMode: boolean;
-  editorWordWrap: boolean;
-  editorWordWrapColumn: number;
   showHeaderSearch: boolean;
   terminalRenderer: "auto" | "webgl" | "dom";
   terminalScreenReader: boolean;
@@ -135,41 +42,7 @@ export type Preferences = {
   zoomLevel: number;
   defaultWorkspaceEnv: string;
   shortcuts: Record<ShortcutId, KeyBinding[]>;
-  editorAutoSave: boolean;
-  editorAutoSaveDelay: number;
-  editorFormatOnSave: boolean;
-  editorFormatter: EditorFormatter;
-  /** languageResolver id -> formatter, overriding the global default. */
-  editorFormatterByLang: Record<string, EditorFormatter>;
-  /** Shell template for the "custom" formatter; {file} is the quoted path. */
-  editorCustomFormatCommand: string;
-  lspActivation: Record<string, LspActivation>;
-  lspCustomServers: LspCustomServer[];
   language: Language;
-};
-
-export type EditorFormatter =
-  | "lsp"
-  | "biome"
-  | "prettier"
-  | "ruff"
-  | "rustfmt"
-  | "gofmt"
-  | "clang-format"
-  | "shfmt"
-  | "zigfmt"
-  | "custom";
-
-export type LspActivation = "enabled" | "dismissed";
-
-export type LspCustomServer = {
-  id: string;
-  name: string;
-  command: string;
-  args: string[];
-  /** languageResolver id -> LSP languageId */
-  languages: Record<string, string>;
-  rootMarkers: string[];
 };
 
 const STORE_PATH = "terax-settings.json";
@@ -181,14 +54,8 @@ const KEY_BG_OPACITY = "backgroundOpacity";
 const KEY_BG_BLUR = "backgroundBlur";
 const KEY_FRAME_OPACITY = "frameOpacity";
 const KEY_WINDOW_VIBRANCY = "windowVibrancy";
-const KEY_EDITOR_THEME = "editorTheme";
-const KEY_EDITOR_FONT_SIZE = "editorFontSize";
-const KEY_CUSTOM_INSTRUCTIONS = "customInstructions";
 const KEY_AUTOSTART = "autostart";
 const KEY_RESTORE_WINDOW = "restoreWindowState";
-const KEY_VIM_MODE = "vimMode";
-const KEY_EDITOR_WORD_WRAP = "editorWordWrap";
-const KEY_EDITOR_WORD_WRAP_COLUMN = "editorWordWrapColumn";
 const KEY_SHOW_HEADER_SEARCH = "showHeaderSearch";
 const KEY_TERMINAL_RENDERER = "terminalRenderer";
 const KEY_TERMINAL_SCREEN_READER = "terminalScreenReader";
@@ -206,14 +73,6 @@ const KEY_LAST_WSL_DISTRO = "lastWslDistro";
 const KEY_ZOOM_LEVEL = "zoomLevel";
 const KEY_DEFAULT_WORKSPACE_ENV = "defaultWorkspaceEnv";
 const KEY_SHORTCUTS = "shortcuts";
-const KEY_EDITOR_AUTO_SAVE = "editorAutoSave";
-const KEY_EDITOR_AUTO_SAVE_DELAY = "editorAutoSaveDelay";
-const KEY_EDITOR_FORMAT_ON_SAVE = "editorFormatOnSave";
-const KEY_EDITOR_FORMATTER = "editorFormatter";
-const KEY_EDITOR_FORMATTER_BY_LANG = "editorFormatterByLang";
-const KEY_EDITOR_CUSTOM_FORMAT_COMMAND = "editorCustomFormatCommand";
-const KEY_LSP_ACTIVATION = "lspActivation";
-const KEY_LSP_CUSTOM_SERVERS = "lspCustomServers";
 const KEY_LANGUAGE = "language";
 
 export const TERMINAL_FONT_SIZE_DEFAULT = 14;
@@ -223,17 +82,6 @@ export const TERMINAL_FONT_SIZE_MAX = 32;
 export const TERMINAL_FONT_SIZES = [
   10, 12, 13, 14, 15, 16, 18, 20, 22, 24,
 ] as const;
-
-export const EDITOR_FONT_SIZE_DEFAULT = 13;
-export const EDITOR_FONT_SIZE_MIN = 8;
-export const EDITOR_FONT_SIZE_MAX = 32;
-export const EDITOR_FONT_SIZES = [
-  10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24,
-] as const;
-
-export const EDITOR_WORD_WRAP_COLUMN_DEFAULT = 80;
-export const EDITOR_WORD_WRAP_COLUMN_MIN = 20;
-export const EDITOR_WORD_WRAP_COLUMN_MAX = 500;
 
 export const TERMINAL_SCROLLBACK_DEFAULT = 2000;
 export const TERMINAL_SCROLLBACK_MIN = 200;
@@ -251,14 +99,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   backgroundBlur: 0,
   frameOpacity: 0.66,
   windowVibrancy: true,
-  editorTheme: EDITOR_THEME_AUTO,
-  editorFontSize: EDITOR_FONT_SIZE_DEFAULT,
-  customInstructions: "",
   autostart: false,
   restoreWindowState: true,
-  vimMode: false,
-  editorWordWrap: false,
-  editorWordWrapColumn: EDITOR_WORD_WRAP_COLUMN_DEFAULT,
   showHeaderSearch: false,
   terminalRenderer: "auto",
   terminalScreenReader: false,
@@ -276,14 +118,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   zoomLevel: 1.0,
   defaultWorkspaceEnv: "local",
   shortcuts: {} as Record<ShortcutId, KeyBinding[]>,
-  editorAutoSave: false,
-  editorAutoSaveDelay: 1000,
-  editorFormatOnSave: false,
-  editorFormatter: "lsp",
-  editorFormatterByLang: {},
-  editorCustomFormatCommand: "",
-  lspActivation: {},
-  lspCustomServers: [],
   language: DEFAULT_LANGUAGE,
 };
 
@@ -324,18 +158,6 @@ export async function loadPreferences(): Promise<Preferences> {
     frameOpacity: clampFrameOpacity(
       get<number>(KEY_FRAME_OPACITY) ?? DEFAULT_PREFERENCES.frameOpacity,
     ),
-    editorTheme: ((): EditorThemePref => {
-      const stored = get<string>(KEY_EDITOR_THEME);
-      if (stored === EDITOR_THEME_AUTO || isEditorThemeId(stored))
-        return stored;
-      return DEFAULT_PREFERENCES.editorTheme;
-    })(),
-    editorFontSize: clampEditorFontSize(
-      get<number>(KEY_EDITOR_FONT_SIZE) ?? DEFAULT_PREFERENCES.editorFontSize,
-    ),
-    customInstructions:
-      get<string>(KEY_CUSTOM_INSTRUCTIONS) ??
-      DEFAULT_PREFERENCES.customInstructions,
     autostart: get<boolean>(KEY_AUTOSTART) ?? DEFAULT_PREFERENCES.autostart,
     restoreWindowState:
       get<boolean>(KEY_RESTORE_WINDOW) ??
@@ -348,13 +170,6 @@ export async function loadPreferences(): Promise<Preferences> {
     showHeaderSearch:
       get<boolean>(KEY_SHOW_HEADER_SEARCH) ??
       DEFAULT_PREFERENCES.showHeaderSearch,
-    vimMode: get<boolean>(KEY_VIM_MODE) ?? DEFAULT_PREFERENCES.vimMode,
-    editorWordWrap:
-      get<boolean>(KEY_EDITOR_WORD_WRAP) ?? DEFAULT_PREFERENCES.editorWordWrap,
-    editorWordWrapColumn: clampEditorWordWrapColumn(
-      get<number>(KEY_EDITOR_WORD_WRAP_COLUMN) ??
-        DEFAULT_PREFERENCES.editorWordWrapColumn,
-    ),
     terminalRenderer: coerceTerminalRenderer(get<unknown>(KEY_TERMINAL_RENDERER)),
     terminalScreenReader: get<boolean>(KEY_TERMINAL_SCREEN_READER) === true,
     terminalCursorBlink:
@@ -398,51 +213,8 @@ export async function loadPreferences(): Promise<Preferences> {
     shortcuts:
       get<Record<ShortcutId, KeyBinding[]>>(KEY_SHORTCUTS) ??
       DEFAULT_PREFERENCES.shortcuts,
-    editorAutoSave:
-      get<boolean>(KEY_EDITOR_AUTO_SAVE) ?? DEFAULT_PREFERENCES.editorAutoSave,
-    editorAutoSaveDelay: clampAutoSaveDelay(
-      get<number>(KEY_EDITOR_AUTO_SAVE_DELAY) ??
-        DEFAULT_PREFERENCES.editorAutoSaveDelay,
-    ),
-    editorFormatOnSave:
-      get<boolean>(KEY_EDITOR_FORMAT_ON_SAVE) ??
-      DEFAULT_PREFERENCES.editorFormatOnSave,
-    editorFormatter:
-      get<EditorFormatter>(KEY_EDITOR_FORMATTER) ??
-      DEFAULT_PREFERENCES.editorFormatter,
-    editorFormatterByLang:
-      get<Record<string, EditorFormatter>>(KEY_EDITOR_FORMATTER_BY_LANG) ??
-      DEFAULT_PREFERENCES.editorFormatterByLang,
-    editorCustomFormatCommand:
-      get<string>(KEY_EDITOR_CUSTOM_FORMAT_COMMAND) ??
-      DEFAULT_PREFERENCES.editorCustomFormatCommand,
-    lspActivation:
-      get<Record<string, LspActivation>>(KEY_LSP_ACTIVATION) ??
-      DEFAULT_PREFERENCES.lspActivation,
-    lspCustomServers:
-      get<LspCustomServer[]>(KEY_LSP_CUSTOM_SERVERS) ??
-      DEFAULT_PREFERENCES.lspCustomServers,
     language: get<Language>(KEY_LANGUAGE) ?? DEFAULT_PREFERENCES.language,
   };
-}
-
-export async function setLspActivation(
-  id: string,
-  value: LspActivation | null,
-): Promise<void> {
-  const current =
-    ((await store.get(KEY_LSP_ACTIVATION)) as Record<string, LspActivation>) ??
-    {};
-  const next = { ...current };
-  if (value === null) delete next[id];
-  else next[id] = value;
-  await writePref(KEY_LSP_ACTIVATION, next);
-}
-
-export async function setLspCustomServers(
-  value: LspCustomServer[],
-): Promise<void> {
-  await writePref(KEY_LSP_CUSTOM_SERVERS, value);
 }
 
 export async function setTheme(value: ThemePref): Promise<void> {
@@ -498,26 +270,6 @@ export async function setFrameOpacity(value: number): Promise<void> {
   await writePref(KEY_FRAME_OPACITY, clampFrameOpacity(value));
 }
 
-export async function setEditorTheme(value: EditorThemePref): Promise<void> {
-  await writePref(KEY_EDITOR_THEME, value);
-}
-
-export function clampEditorFontSize(value: number): number {
-  if (!Number.isFinite(value)) return EDITOR_FONT_SIZE_DEFAULT;
-  return Math.min(
-    EDITOR_FONT_SIZE_MAX,
-    Math.max(EDITOR_FONT_SIZE_MIN, Math.round(value)),
-  );
-}
-
-export async function setEditorFontSize(value: number): Promise<void> {
-  await writePref(KEY_EDITOR_FONT_SIZE, clampEditorFontSize(value));
-}
-
-export async function setCustomInstructions(value: string): Promise<void> {
-  await writePref(KEY_CUSTOM_INSTRUCTIONS, value);
-}
-
 export async function setAutostart(value: boolean): Promise<void> {
   await writePref(KEY_AUTOSTART, value);
 }
@@ -528,29 +280,6 @@ export async function setRestoreWindowState(value: boolean): Promise<void> {
 
 export async function setWindowVibrancy(value: boolean): Promise<void> {
   await writePref(KEY_WINDOW_VIBRANCY, value);
-}
-
-export async function setVimMode(value: boolean): Promise<void> {
-  await writePref(KEY_VIM_MODE, value);
-}
-
-export async function setEditorWordWrap(value: boolean): Promise<void> {
-  await writePref(KEY_EDITOR_WORD_WRAP, value);
-}
-
-export function clampEditorWordWrapColumn(value: number): number {
-  if (!Number.isFinite(value)) return EDITOR_WORD_WRAP_COLUMN_DEFAULT;
-  return Math.min(
-    EDITOR_WORD_WRAP_COLUMN_MAX,
-    Math.max(EDITOR_WORD_WRAP_COLUMN_MIN, Math.round(value)),
-  );
-}
-
-export async function setEditorWordWrapColumn(value: number): Promise<void> {
-  await writePref(
-    KEY_EDITOR_WORD_WRAP_COLUMN,
-    clampEditorWordWrapColumn(value),
-  );
 }
 
 export async function setShowHeaderSearch(value: boolean): Promise<void> {
@@ -653,47 +382,6 @@ export async function setZoomLevel(value: number): Promise<void> {
   await writePref(KEY_ZOOM_LEVEL, value);
 }
 
-export const AUTO_SAVE_DELAY_MIN = 100;
-export const AUTO_SAVE_DELAY_MAX = 60000;
-
-export function clampAutoSaveDelay(v: number): number {
-  if (!Number.isFinite(v)) return 1000;
-  return Math.min(
-    AUTO_SAVE_DELAY_MAX,
-    Math.max(AUTO_SAVE_DELAY_MIN, Math.round(v)),
-  );
-}
-
-export async function setEditorAutoSave(value: boolean): Promise<void> {
-  await writePref(KEY_EDITOR_AUTO_SAVE, value);
-}
-
-export async function setEditorAutoSaveDelay(value: number): Promise<void> {
-  await writePref(KEY_EDITOR_AUTO_SAVE_DELAY, clampAutoSaveDelay(value));
-}
-
-export async function setEditorFormatOnSave(value: boolean): Promise<void> {
-  await writePref(KEY_EDITOR_FORMAT_ON_SAVE, value);
-}
-
-export async function setEditorFormatter(
-  value: EditorFormatter,
-): Promise<void> {
-  await writePref(KEY_EDITOR_FORMATTER, value);
-}
-
-export async function setEditorFormatterByLang(
-  value: Record<string, EditorFormatter>,
-): Promise<void> {
-  await writePref(KEY_EDITOR_FORMATTER_BY_LANG, value);
-}
-
-export async function setEditorCustomFormatCommand(
-  value: string,
-): Promise<void> {
-  await writePref(KEY_EDITOR_CUSTOM_FORMAT_COMMAND, value);
-}
-
 export async function setDefaultWorkspaceEnv(value: string): Promise<void> {
   await writePref(KEY_DEFAULT_WORKSPACE_ENV, value);
 }
@@ -723,14 +411,8 @@ export async function onPreferencesChange(
     [KEY_BG_BLUR]: "backgroundBlur",
     [KEY_FRAME_OPACITY]: "frameOpacity",
     [KEY_WINDOW_VIBRANCY]: "windowVibrancy",
-    [KEY_EDITOR_THEME]: "editorTheme",
-    [KEY_EDITOR_FONT_SIZE]: "editorFontSize",
-    [KEY_CUSTOM_INSTRUCTIONS]: "customInstructions",
     [KEY_AUTOSTART]: "autostart",
     [KEY_RESTORE_WINDOW]: "restoreWindowState",
-    [KEY_VIM_MODE]: "vimMode",
-    [KEY_EDITOR_WORD_WRAP]: "editorWordWrap",
-    [KEY_EDITOR_WORD_WRAP_COLUMN]: "editorWordWrapColumn",
     [KEY_TERMINAL_RENDERER]: "terminalRenderer",
     [KEY_TERMINAL_SCREEN_READER]: "terminalScreenReader",
     [KEY_TERMINAL_CURSOR_BLINK]: "terminalCursorBlink",
@@ -747,14 +429,6 @@ export async function onPreferencesChange(
     [KEY_ZOOM_LEVEL]: "zoomLevel",
     [KEY_DEFAULT_WORKSPACE_ENV]: "defaultWorkspaceEnv",
     [KEY_SHORTCUTS]: "shortcuts",
-    [KEY_EDITOR_AUTO_SAVE]: "editorAutoSave",
-    [KEY_EDITOR_AUTO_SAVE_DELAY]: "editorAutoSaveDelay",
-    [KEY_EDITOR_FORMAT_ON_SAVE]: "editorFormatOnSave",
-    [KEY_EDITOR_FORMATTER]: "editorFormatter",
-    [KEY_EDITOR_FORMATTER_BY_LANG]: "editorFormatterByLang",
-    [KEY_EDITOR_CUSTOM_FORMAT_COMMAND]: "editorCustomFormatCommand",
-    [KEY_LSP_ACTIVATION]: "lspActivation",
-    [KEY_LSP_CUSTOM_SERVERS]: "lspCustomServers",
     [KEY_LANGUAGE]: "language",
   };
   // Same-process writes still fire onChange immediately; cross-window writes

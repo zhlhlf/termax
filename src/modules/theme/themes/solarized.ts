@@ -4,7 +4,6 @@ export const solarized: Theme = {
   id: "solarized",
   name: "Solarized",
   description: "Ethan Schoonover's precision low-glare palette.",
-  editorTheme: { dark: "solarized-dark", light: "solarized-light" },
   variants: {
     dark: {
       colors: {

@@ -4,7 +4,6 @@ export const tide: Theme = {
   id: "tide",
   name: "Tide",
   description: "Deep slate with muted teal.",
-  editorTheme: { dark: "nord", light: "github-light" },
   variants: {
     dark: {
       colors: {

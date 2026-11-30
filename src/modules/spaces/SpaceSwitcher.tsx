@@ -60,16 +60,9 @@ type DropTarget =
   | { kind: "into-space"; spaceId: string };
 
 function subtitleFor(tab: Tab): string | null {
-  if (tab.kind === "terminal") {
-    if (!tab.cwd) return null;
-    const segs = tab.cwd.split(/[\\/]/).filter(Boolean);
-    return segs.slice(-2).join("/") || tab.cwd;
-  }
-  if (tab.kind === "editor" || tab.kind === "markdown") {
-    const segs = tab.path.split(/[\\/]/).filter(Boolean);
-    return segs.slice(-2, -1)[0] ?? null;
-  }
-  return null;
+  if (!tab.cwd) return null;
+  const segs = tab.cwd.split(/[\\/]/).filter(Boolean);
+  return segs.slice(-2).join("/") || tab.cwd;
 }
 
 export function SpaceSwitcher({

@@ -15,9 +15,6 @@ export {
   type CloseTabsPlan,
   type Tab,
   type TerminalTab,
-  type EditorTab,
-  type PreviewTab,
-  type MarkdownTab,
   type TabPatch,
 } from "./lib/useTabs";
 export { useWorkspaceCwd } from "./lib/useWorkspaceCwd";

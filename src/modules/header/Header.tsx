@@ -28,19 +28,15 @@ type Props = {
   activeId: number;
   onSelect: (id: number) => void;
   onNew: () => void;
-  onNewPreview: () => void;
   onClose: (id: number) => void;
   /** Chrome-style: close every tab to the right of the given tab. */
   onCloseTabsToRight: (id: number) => void;
   /** Chrome-style: close every tab except the given tab. */
   onCloseOtherTabs: (id: number) => void;
-  /** Promote a preview (transient) tab to persistent. */
-  onPin: (id: number) => void;
   /** Set a terminal tab's custom label; empty string resets to default. */
   onRename: (id: number, title: string) => void;
   /** Move a dragged tab to a new position (insertion gap index). */
   onReorder: (fromId: number, toGapIndex: number) => void;
-  onOverrideLanguage?: (id: number, lang: string | null) => void;
   onOpenCommandPalette: () => void;
   onOpenSettings: () => void;
   spaceSwitcher: ReactNode;
@@ -55,14 +51,11 @@ export function Header({
   activeId,
   onSelect,
   onNew,
-  onNewPreview,
   onClose,
   onCloseTabsToRight,
   onCloseOtherTabs,
-  onPin,
   onRename,
   onReorder,
-  onOverrideLanguage,
   onOpenCommandPalette,
   onOpenSettings,
   spaceSwitcher,
@@ -142,14 +135,11 @@ export function Header({
           activeId={activeId}
           onSelect={onSelect}
           onNew={onNew}
-          onNewPreview={onNewPreview}
           onClose={onClose}
           onCloseTabsToRight={onCloseTabsToRight}
           onCloseOtherTabs={onCloseOtherTabs}
-          onPin={onPin}
           onRename={onRename}
           onReorder={onReorder}
-          onOverrideLanguage={onOverrideLanguage}
           compact={compact}
         />
         <div data-tauri-drag-region className="h-full min-w-2 flex-1" />

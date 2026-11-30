@@ -1,5 +1,4 @@
 ﻿import { t as translate } from "@/lib/i18n";
-import { isMarkdownPath } from "@/lib/utils";
 import {
   findLeafCwd,
   hasLeaf,
@@ -40,63 +39,18 @@ export type TerminalTab = TabBase & {
   cwd?: string;
   paneTree: PaneNode;
   activeLeafId: number;
-  /** AI agent cannot read buffer / context of this terminal. */
   /** User-set label that overrides the cwd-derived name. Survives cd. */
   customTitle?: string;
 };
 
-export type EditorTab = TabBase & {
-  id: number;
-  kind: "editor";
-  title: string;
-  path: string;
-  dirty: boolean;
-  /**
-   * True while the tab is in the transient "preview" state 鈥?opened by a
-   * single click and not yet pinned by the user. A preview tab
-   * is replaced by the next single-click rather than accumulating.
-   */
-  preview: boolean;
-  overrideLanguage?: string | null;
-};
-
-export type PreviewTab = TabBase & {
-  id: number;
-  kind: "preview";
-  title: string;
-  url: string;
-};
-
-export type MarkdownTab = TabBase & {
-  id: number;
-  kind: "markdown";
-  title: string;
-  path: string;
-};
-
-
-export type Tab =
-  | TerminalTab
-  | EditorTab
-  | PreviewTab
-  | MarkdownTab
+export type Tab = TerminalTab;
 
 export type TabPatch = Partial<{
   title: string;
   cwd: string;
-  path: string;
-  dirty: boolean;
-  url: string;
   /** Empty string resets a terminal tab to its cwd-derived name. */
   customTitle: string;
-  overrideLanguage: string | null;
 }>;
-
-
-export type OpenFileTabOptions = {
-  spaceId?: string;
-  activate?: boolean;
-};
 
 export type CloseTabsPlan = {
   closeIds: number[];
@@ -110,128 +64,9 @@ type CloseTabsPlanResult = {
   nextActiveId: number;
 };
 
-export function planMarkdownTabOpen(
-  tabs: Tab[],
-  path: string,
-  spaceId: string,
-  allocId: () => number,
-): { tabs: Tab[]; tabId: number } {
-  const pathKey = path.replace(/\\/g, "/");
-  const existing = tabs.find(
-    (tab) =>
-      tab.kind === "markdown" &&
-      tab.spaceId === spaceId &&
-      tab.path.replace(/\\/g, "/") === pathKey,
-  );
-  if (existing) return { tabs, tabId: existing.id };
-
-  const tabId = allocId();
-  return {
-    tabs: [
-      ...tabs,
-      {
-        id: tabId,
-        kind: "markdown",
-        spaceId,
-        title: basename(path),
-        path,
-      },
-    ],
-    tabId,
-  };
-}
-
-export function planFileTabOpen(
-  tabs: Tab[],
-  path: string,
-  pin: boolean,
-  spaceId: string,
-  allocId: () => number,
-): { tabs: Tab[]; tabId: number } {
-  if (pin) {
-    const existing = tabs.find(
-      (tab) =>
-        tab.kind === "editor" && tab.spaceId === spaceId && tab.path === path,
-    );
-    if (existing?.kind === "editor") {
-      return {
-        tabs: existing.preview
-          ? tabs.map((tab) =>
-              tab.id === existing.id ? { ...tab, preview: false } : tab,
-            )
-          : tabs,
-        tabId: existing.id,
-      };
-    }
-
-    const tabId = allocId();
-    return {
-      tabs: [
-        ...tabs,
-        {
-          id: tabId,
-          kind: "editor",
-          spaceId,
-          title: basename(path),
-          path,
-          dirty: false,
-          preview: false,
-        },
-      ],
-      tabId,
-    };
-  }
-
-  const persistent = tabs.find(
-    (tab) =>
-      tab.kind === "editor" &&
-      tab.spaceId === spaceId &&
-      tab.path === path &&
-      !tab.preview,
-  );
-  if (persistent) return { tabs, tabId: persistent.id };
-
-  const existingPreview = tabs.find(
-    (tab) =>
-      tab.kind === "editor" &&
-      tab.spaceId === spaceId &&
-      tab.path === path &&
-      tab.preview,
-  );
-  if (existingPreview) return { tabs, tabId: existingPreview.id };
-
-  const previewIndex = tabs.findIndex(
-    (tab) => tab.kind === "editor" && tab.spaceId === spaceId && tab.preview,
-  );
-  const tabId = allocId();
-  const tab: EditorTab = {
-    id: tabId,
-    kind: "editor",
-    spaceId,
-    title: basename(path),
-    path,
-    dirty: false,
-    preview: true,
-  };
-  if (previewIndex === -1) return { tabs: [...tabs, tab], tabId };
-
-  const next = [...tabs];
-  next[previewIndex] = tab;
-  return { tabs: next, tabId };
-}
-
 function basename(path: string): string {
   const parts = path.split(/[\\/]/).filter(Boolean);
   return parts.length ? parts[parts.length - 1] : path;
-}
-
-function titleFromUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    return u.host || url;
-  } catch {
-    return url || translate("tab.title.preview");
-  }
 }
 
 export const DEFAULT_SPACE_ID = "default";
@@ -582,138 +417,6 @@ export function useTabs(initial?: Partial<TerminalTab>) {
     return tabId;
   }, []);
 
-  /**
-   * Opens a file in an editor tab.
-   *
-   * - `pin = true` (default) 鈥?opens or activates a **persistent** tab.
-   *   If the path is currently in the preview slot it is promoted in-place.
-   *   Use this for programmatic opens (AI diff, New File dialog, etc.).
-   * - `pin = false` 鈥?VSCode-style **preview** tab. A single shared slot is
-   *   reused: if a persistent tab for the path already exists it is activated;
-   *   otherwise the current preview slot is replaced with the new path.
-   */
-  const openFileTab = useCallback(
-    (path: string, pin = true, options: OpenFileTabOptions = {}) => {
-      const targetSpaceId = options.spaceId ?? activeSpaceIdRef.current;
-      const activate = options.activate ?? true;
-      const plan = planFileTabOpen(
-        tabsRef.current,
-        path,
-        pin,
-        targetSpaceId,
-        () => nextIdRef.current++,
-      );
-      tabsRef.current = plan.tabs;
-      setTabs(plan.tabs);
-      if (activate) setActiveId(plan.tabId);
-      return plan.tabId;
-    },
-    [],
-  );
-
-  /**
-   * Promotes a preview tab to a persistent one. Called on double-click of the
-   * tab title in the tab bar. Dirty editor tabs also auto-promote.
-   */
-  const pinTab = useCallback((id: number) => {
-    setTabs((curr) =>
-      curr.map((t) => {
-        if (t.id !== id) return t;
-        if (t.kind === "editor" && t.preview) {
-          return { ...t, preview: false };
-        }
-        return t;
-      }),
-    );
-  }, []);
-
-  const newPreviewTab = useCallback((url: string) => {
-    const id = nextIdRef.current++;
-    setTabs((t) => [
-      ...t,
-      {
-        id,
-        kind: "preview",
-        spaceId: activeSpaceIdRef.current,
-        title: titleFromUrl(url),
-        url,
-      },
-    ]);
-    setActiveId(id);
-    return id;
-  }, []);
-
-  // Mirrors tabsRef like openFileTab instead of using a functional update: a
-  // batch that opens a markdown file before a regular one (multi-file "Open
-  // With") would otherwise have the queued markdown update clobbered by
-  // openFileTab's setTabs(plan.tabs), which is built from the stale ref.
-  const newMarkdownTab = useCallback((path: string) => {
-    const curr = tabsRef.current;
-    const plan = planMarkdownTabOpen(
-      curr,
-      path,
-      activeSpaceIdRef.current,
-      () => nextIdRef.current++,
-    );
-    if (plan.tabs !== curr) {
-      tabsRef.current = plan.tabs;
-      setTabs(plan.tabs);
-    }
-    setActiveId(plan.tabId);
-    return plan.tabId;
-  }, []);
-
-  const setOverrideLanguage = useCallback((id: number, lang: string | null) => {
-    setTabs((curr) =>
-      curr.map((t) => {
-        if (t.id !== id || t.kind !== "editor") return t;
-        return {
-          ...t,
-          overrideLanguage: lang,
-        };
-      }),
-    );
-  }, []);
-
-  const setMarkdownView = useCallback(
-    (id: number, mode: "rendered" | "raw") => {
-      setTabs((curr) =>
-        curr.map((t) => {
-          if (
-            t.id !== id ||
-            !isMarkdownPath((t as { path?: string }).path ?? "")
-          )
-            return t;
-          if (mode === "raw" && t.kind === "markdown") {
-            return {
-              ...t,
-              kind: "editor" as const,
-              dirty: false,
-              preview: false,
-              overrideLanguage:
-                (t as { overrideLanguage?: string | null }).overrideLanguage ??
-                null,
-            };
-          }
-          if (mode === "rendered" && t.kind === "editor") {
-            if (t.dirty) return t;
-            return {
-              id: t.id,
-              kind: "markdown" as const,
-              spaceId: t.spaceId,
-              cold: t.cold,
-              title: t.title,
-              path: t.path,
-              overrideLanguage: t.overrideLanguage ?? null,
-            };
-          }
-          return t;
-        }),
-      );
-    },
-    [],
-  );
-
   const closeTab = useCallback((id: number) => {
     let toDispose: number[] = [];
     setTabs((curr) => {
@@ -748,47 +451,13 @@ export function useTabs(initial?: Partial<TerminalTab>) {
     setTabs((t) =>
       t.map((x) => {
         if (x.id !== id) return x;
-        if (x.kind === "terminal") {
-          return {
-            ...x,
-            ...(patch.title !== undefined && { title: patch.title }),
-            ...(patch.cwd !== undefined && { cwd: patch.cwd }),
-            ...(patch.customTitle !== undefined && {
-              customTitle:
-                patch.customTitle === "" ? undefined : patch.customTitle,
-            }),
-          };
-        }
-        if (x.kind === "preview") {
-          return {
-            ...x,
-            ...(patch.title !== undefined && { title: patch.title }),
-            ...(patch.url !== undefined && {
-              url: patch.url,
-              title: patch.title ?? titleFromUrl(patch.url),
-            }),
-          };
-        }
-        if (x.kind === "markdown") {
-          return {
-            ...x,
-            ...(patch.title !== undefined && { title: patch.title }),
-            ...(patch.path !== undefined && { path: patch.path }),
-          };
-        }
-        // editor tab: auto-promote from preview the moment the file becomes dirty.
-        const autoPin =
-          patch.dirty === true && (x as EditorTab).preview
-            ? { preview: false }
-            : {};
         return {
           ...x,
-          ...autoPin,
           ...(patch.title !== undefined && { title: patch.title }),
-          ...(patch.dirty !== undefined && { dirty: patch.dirty }),
-          ...(patch.path !== undefined && { path: patch.path }),
-          ...(patch.overrideLanguage !== undefined && {
-            overrideLanguage: patch.overrideLanguage,
+          ...(patch.cwd !== undefined && { cwd: patch.cwd }),
+          ...(patch.customTitle !== undefined && {
+            customTitle:
+              patch.customTitle === "" ? undefined : patch.customTitle,
           }),
         };
       }),
@@ -1002,13 +671,7 @@ export function useTabs(initial?: Partial<TerminalTab>) {
     removeTabsForSpace,
     markBooted,
     setActiveSpaceForNewTabs,
-    setOverrideLanguage,
     newTab,
-    openFileTab,
-    pinTab,
-    newPreviewTab,
-    newMarkdownTab,
-    setMarkdownView,
     closeTab,
     closeTabs,
     updateTab,

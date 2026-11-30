@@ -17,20 +17,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useT, type TFn } from "@/lib/i18n";
 import { setConfirmCloseRunningTerminal } from "@/modules/settings/store";
-import type { Tab } from "@/modules/tabs";
 import { useId, useState } from "react";
 
 type Props = {
-  tabs: Tab[];
-  pendingCloseTab: number | null;
-  onCancelClose: () => void;
-  onConfirmClose: () => void;
   pendingTerminalCloseTab: number | null;
   onCancelTerminalClose: () => void;
   onConfirmTerminalClose: () => void;
-  pendingDeleteTabs: number[] | null;
-  onCancelDeleteClose: () => void;
-  onConfirmDeleteClose: () => void;
   pendingCloseMany: CloseManyPending | null;
   closeManyConfirming: boolean;
   onCancelCloseMany: () => void;
@@ -39,20 +31,6 @@ type Props = {
   onCancelAppClose: () => void;
   onConfirmAppClose: () => void;
 };
-
-function appCloseMessage(blocker: AppCloseBlocker, t: TFn): string {
-  const dirty =
-    blocker.dirtyEditors === 1
-      ? t("app.close.app.dirtyOne")
-      : t("app.close.app.dirtyMany", { count: blocker.dirtyEditors });
-  if (blocker.dirtyEditors > 0 && blocker.busyTerminal) {
-    return t("app.close.app.both", { dirty });
-  }
-  if (blocker.dirtyEditors > 0) {
-    return t("app.close.app.dirtyOnly", { dirty });
-  }
-  return t("app.close.app.processOnly");
-}
 
 function OptOutRow({
   checked,
@@ -90,41 +68,10 @@ async function persistOptOut(): Promise<void> {
 
 function closeManyMessage(
   pending: CloseManyPending,
-  tabs: Tab[],
   t: TFn,
 ): string {
-  const { kind, dirtyIds, busyLeafIds } = pending;
-  const dirtyCount = dirtyIds.length;
+  const { kind, busyLeafIds } = pending;
   const busyCount = busyLeafIds.length;
-  if (dirtyCount === 1 && busyCount === 0) {
-    const dirty = tabs.find(
-      (tab) => tab.kind === "editor" && dirtyIds.includes(tab.id),
-    );
-    return dirty?.title
-      ? t("app.close.many.dirtyOneNamed", { name: dirty.title })
-      : t("app.close.many.dirtyOneGeneric");
-  }
-  if (dirtyCount > 0 && busyCount > 0) {
-    const dirty =
-      dirtyCount === 1
-        ? t("app.close.many.dirtyOnePhrase")
-        : t("app.close.many.dirtyMany", { count: dirtyCount });
-    const busy =
-      busyCount === 1
-        ? t("app.close.many.busyOne")
-        : t("app.close.many.busyMany", { count: busyCount });
-    return t("app.close.many.mixed", {
-      dirty,
-      busy,
-      processWord:
-        busyCount === 1
-          ? t("app.close.many.processOne")
-          : t("app.close.many.processMany"),
-    });
-  }
-  if (dirtyCount > 0) {
-    return t("app.close.many.dirtyOnly", { count: dirtyCount });
-  }
   if (kind === "right") {
     return busyCount === 1
       ? t("app.close.many.busyRightOne")
@@ -135,18 +82,11 @@ function closeManyMessage(
     : t("app.close.many.busyOtherMany", { count: busyCount });
 }
 
-/** Confirmation dialogs for closing dirty editors and terminals with live processes. */
+/** Confirmation dialogs for closing terminals with live processes. */
 export function CloseDialogs({
-  tabs,
-  pendingCloseTab,
-  onCancelClose,
-  onConfirmClose,
   pendingTerminalCloseTab,
   onCancelTerminalClose,
   onConfirmTerminalClose,
-  pendingDeleteTabs,
-  onCancelDeleteClose,
-  onConfirmDeleteClose,
   pendingCloseMany,
   closeManyConfirming,
   onCancelCloseMany,
@@ -172,11 +112,9 @@ export function CloseDialogs({
     onCancelTerminalClose();
   };
 
-  // The pref write has to land before the window closes, or quitting drops it.
-  const confirmAppClose = async () => {
-    const optOut = appCloseCanOptOut && optOutAppClose;
+  const confirmAppClose = () => {
+    if (optOutAppClose) void persistOptOut();
     setOptOutAppClose(false);
-    if (optOut) await persistOptOut();
     onConfirmAppClose();
   };
 
@@ -187,35 +125,6 @@ export function CloseDialogs({
 
   return (
     <>
-      <AlertDialog
-        open={pendingCloseTab !== null}
-        onOpenChange={(open) => !open && onCancelClose()}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("app.close.unsaved.title")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {(() => {
-                const title = tabs.find(
-                  (tab) => tab.id === pendingCloseTab,
-                )?.title;
-                return title
-                  ? t("app.close.unsaved.file", { name: title })
-                  : t("app.close.unsaved.generic");
-              })()}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={onCancelClose}>
-              {t("app.close.cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={onConfirmClose}>
-              {t("app.close.closeAnyway")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       <AlertDialog
         open={pendingTerminalCloseTab !== null}
         onOpenChange={(open) => !open && cancelTerminalClose()}
@@ -243,39 +152,6 @@ export function CloseDialogs({
       </AlertDialog>
 
       <AlertDialog
-        open={pendingDeleteTabs !== null}
-        onOpenChange={(open) => !open && onCancelDeleteClose()}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("app.close.unsaved.title")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingDeleteTabs?.length === 1
-                ? (() => {
-                    const title = tabs.find(
-                      (tab) => tab.id === pendingDeleteTabs[0],
-                    )?.title;
-                    return title
-                      ? t("app.close.deleted.file", { name: title })
-                      : t("app.close.deleted.generic");
-                  })()
-                : t("app.close.deleted.many", {
-                    count: pendingDeleteTabs?.length ?? 0,
-                  })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={onCancelDeleteClose}>
-              {t("app.close.cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={onConfirmDeleteClose}>
-              {t("app.close.closeAnyway")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
         open={pendingCloseMany !== null}
         onOpenChange={(open) => !open && onCancelCloseMany()}
       >
@@ -287,9 +163,7 @@ export function CloseDialogs({
                 : t("app.close.otherTabs.title")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {pendingCloseMany
-                ? closeManyMessage(pendingCloseMany, tabs, t)
-                : ""}
+              {pendingCloseMany ? closeManyMessage(pendingCloseMany, t) : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -319,7 +193,7 @@ export function CloseDialogs({
           <AlertDialogHeader>
             <AlertDialogTitle>{t("app.close.quit.title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {pendingAppClose ? appCloseMessage(pendingAppClose, t) : ""}
+              {pendingAppClose ? t("app.close.app.processOnly") : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {appCloseCanOptOut ? (
@@ -332,7 +206,7 @@ export function CloseDialogs({
             <AlertDialogCancel onClick={cancelAppClose}>
               {t("app.close.cancel")}
             </AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmAppClose()}>
+            <AlertDialogAction onClick={confirmAppClose}>
               {t("app.close.quitAnyway")}
             </AlertDialogAction>
           </AlertDialogFooter>

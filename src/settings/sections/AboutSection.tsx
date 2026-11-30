@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 import { useUpdater } from "@/modules/updater";
-import { GithubIcon, Globe02Icon } from "@hugeicons/core-free-icons";
+import { GithubIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getName, getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -10,7 +10,6 @@ import { useEffect, useState } from "react";
 import { SectionHeader } from "../components/SectionHeader";
 
 const REPO_URL = "https://github.com/zhlhlf/termax";
-const WEBSITE = "https://terax.app";
 
 const PLATFORM_LABEL: Record<string, string> = {
   macos: "macOS",
@@ -114,17 +113,6 @@ export function AboutSection() {
           >
             <HugeiconsIcon icon={GithubIcon} size={12} strokeWidth={1.75} />
             zhlhlf/termax
-          </button>
-        </dd>
-        <dt className="text-muted-foreground">{t("settings.about.website")}</dt>
-        <dd>
-          <button
-            type="button"
-            onClick={() => void openUrl(WEBSITE)}
-            className="inline-flex items-center gap-1.5 rounded-md text-[12px] underline-offset-2 hover:text-foreground hover:underline"
-          >
-            <HugeiconsIcon icon={Globe02Icon} size={12} strokeWidth={1.75} />
-            terax.app
           </button>
         </dd>
       </dl>
