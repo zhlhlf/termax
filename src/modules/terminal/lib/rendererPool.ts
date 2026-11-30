@@ -25,6 +25,10 @@ import {
 import { terminalReadlineSequence } from "./keymap";
 import { PTY_RESIZE_DEBOUNCE_MS } from "./ptyResizeScheduler";
 import {
+  installSelectionHighlight,
+  suppressNativeSelectionPaint,
+} from "./selectionHighlight";
+import {
   readTerminalClipboard,
   writeTerminalClipboard,
 } from "./terminalClipboard";
@@ -60,6 +64,7 @@ export type Slot = {
   readonly fitAddon: FitAddon;
   readonly searchAddon: SearchAddon;
   readonly serializeAddon: SerializeAddon;
+  disposeSelectionHighlight: (() => void) | null;
   readonly host: HTMLDivElement;
   webglAddon: WebglAddon | null;
   webglCanvases: HTMLCanvasElement[];
@@ -276,6 +281,7 @@ function createSlot(): Slot {
   host.setAttribute("data-terax-slot", String(slots.length));
   getRecycler().appendChild(host);
   term.open(host);
+  const disposeSelectionHighlight = installSelectionHighlight(term);
 
   const slot: Slot = {
     id: slots.length,
@@ -283,6 +289,7 @@ function createSlot(): Slot {
     fitAddon,
     searchAddon,
     serializeAddon,
+    disposeSelectionHighlight,
     host,
     webglAddon: null,
     webglCanvases: [],
@@ -843,6 +850,8 @@ function disposeSlot(slot: Slot): void {
     } catch {}
   }
   slot.oscDisposers = [];
+  slot.disposeSelectionHighlight?.();
+  slot.disposeSelectionHighlight = null;
   disposeSlotWebgl(slot);
   try {
     slot.term.dispose();
@@ -896,6 +905,7 @@ function attachWebgl(slot: Slot): void {
       }, WEBGL_RECOVERY_DELAY_MS);
     });
     slot.term.loadAddon(webgl);
+    suppressNativeSelectionPaint(webgl);
     const after = elem.querySelectorAll<HTMLCanvasElement>("canvas");
     const added: HTMLCanvasElement[] = [];
     for (const c of after) if (!before.has(c)) added.push(c);

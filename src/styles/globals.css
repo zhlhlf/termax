@@ -353,6 +353,11 @@ html[data-app-alpha="on"] .xterm .xterm-viewport,
 html[data-app-alpha="on"] .xterm-viewport {
   background-color: transparent !important;
 }
+/* The translucent selection tint is painted by the terminal overlay; the
+ * renderer-owned selection layer is always opaque. */
+html[data-app-alpha="on"] .xterm .xterm-selection div {
+  background-color: transparent !important;
+}
 .xterm,
 .xterm-screen,
 .xterm:focus,

@@ -2,6 +2,11 @@ import { readTerminalTokens } from "@/styles/tokens";
 
 const TRANSPARENT_BACKGROUND = "rgba(0, 0, 0, 0)";
 
+// The pre-xterm renderer tinted the selection with 30% sky blue. xterm paints
+// its own selection opaque, so a translucent terminal surface draws the tint
+// through the selection overlay instead; this value is the opaque fallback.
+const SELECTION_BACKGROUND = "rgba(135, 206, 235, 0.3)";
+
 export function terminalBackground(
   base: string,
   appAlphaOn: boolean,
@@ -23,7 +28,7 @@ export function buildTerminalTheme() {
     foreground: t.foreground,
     cursor: t.cursor,
     cursorAccent: t.cursorAccent,
-    selectionBackground: t.selection,
+    selectionBackground: SELECTION_BACKGROUND,
     black: t.ansiBlack,
     red: t.ansiRed,
     green: t.ansiGreen,
