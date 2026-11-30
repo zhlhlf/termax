@@ -20,6 +20,10 @@ on:
           - prerelease
           - stable
 
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.channel }}
+  cancel-in-progress: true
+
 jobs:
   publish-tauri:
     permissions:
@@ -252,6 +256,25 @@ jobs:
           releaseDraft: false
           prerelease: ${{ steps.version.outputs.prerelease }}
           args: ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      # Each matrix leg publishes its own assets as soon as its build finishes.
+      # The release is shared per channel, so re-runs overwrite the existing
+      # assets (tauri-action deletes same-named assets before uploading) while
+      # this keeps the prerelease flag correct for each publishing build.
+      - name: Set release channel
+        if: steps.tauri.outcome == 'success' || steps.tauri-without-updater.outcome == 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRERELEASE" == "true" ]]; then
+            gh release edit "$RELEASE_TAG" --prerelease --repo "$GITHUB_REPOSITORY"
+          else
+            gh release edit "$RELEASE_TAG" --prerelease=false --latest --repo "$GITHUB_REPOSITORY"
+          fi
 
       # Portable Windows build: the install layout minus the uninstaller, zipped
       # with forward-slash entries. It gives Windows users an install-free option
@@ -531,26 +554,3 @@ jobs:
           mv latest.json.tmp latest.json
 
           gh release upload "$TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
-
-  # tauri-action only updates the name and body of an existing release, so the
-  # prerelease flag has to be enforced here. A stable run also claims Latest so
-  # the updater endpoint (releases/latest/download/latest.json) serves it.
-  finalize-release:
-    needs: publish-tauri
-    if: needs.publish-tauri.result == 'success'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Set release channel
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ needs.publish-tauri.outputs.tag }}
-          PRERELEASE: ${{ needs.publish-tauri.outputs.prerelease }}
-        run: |
-          set -euo pipefail
-          if [[ "$PRERELEASE" == "true" ]]; then
-            gh release edit "$RELEASE_TAG" --prerelease --repo "$GITHUB_REPOSITORY"
-          else
-            gh release edit "$RELEASE_TAG" --prerelease=false --latest --repo "$GITHUB_REPOSITORY"
-          fi
