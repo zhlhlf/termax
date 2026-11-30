@@ -1,6 +1,6 @@
 export type TerminalKeyEvent = Pick<
   KeyboardEvent,
-  "altKey" | "ctrlKey" | "metaKey" | "key" | "code"
+  "altKey" | "ctrlKey" | "metaKey" | "shiftKey" | "key" | "code"
 >;
 
 export type PlatformOpts = { isMac: boolean };
@@ -43,6 +43,19 @@ export function terminalDeleteSequence(
     return null;
   }
   if (event.ctrlKey && !event.altKey && !event.metaKey) return "\x17";
+  return null;
+}
+
+/** Ctrl+/ is left unmapped by xterm even though terminals send US (0x1f)
+ * for it, which is what nano binds as ^/ (go to line) and what readline
+ * expects for undo. */
+export function terminalCtrlSlashSequence(
+  event: TerminalKeyEvent,
+): string | null {
+  if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
+    return null;
+  }
+  if (event.key === "/" || event.code === "Slash") return "\x1f";
   return null;
 }
 

@@ -1,20 +1,59 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  type TerminalKeyEvent,
+  terminalCtrlSlashSequence,
   terminalDeleteSequence,
   terminalLineNavigationSequence,
   terminalReadlineSequence,
   terminalWordNavigationSequence,
-  type TerminalKeyEvent,
 } from "./keymap";
 
 const evt = (partial: Partial<TerminalKeyEvent>): TerminalKeyEvent => ({
   altKey: false,
   ctrlKey: false,
   metaKey: false,
+  shiftKey: false,
   key: "",
   code: "",
   ...partial,
+});
+
+describe("terminalCtrlSlashSequence", () => {
+  it("maps Ctrl+/ to US so nano and readline receive it", () => {
+    expect(
+      terminalCtrlSlashSequence(
+        evt({ ctrlKey: true, key: "/", code: "Slash" }),
+      ),
+    ).toBe("\x1f");
+  });
+
+  it("matches by code when the layout rewrites the key", () => {
+    expect(
+      terminalCtrlSlashSequence(
+        evt({ ctrlKey: true, key: "\u00f7", code: "Slash" }),
+      ),
+    ).toBe("\x1f");
+  });
+
+  it("does not steal Ctrl+Shift+/ or plain slash", () => {
+    expect(
+      terminalCtrlSlashSequence(
+        evt({ ctrlKey: true, shiftKey: true, key: "?", code: "Slash" }),
+      ),
+    ).toBeNull();
+    expect(
+      terminalCtrlSlashSequence(evt({ key: "/", code: "Slash" })),
+    ).toBeNull();
+  });
+
+  it("does not fire for AltGr-style chords", () => {
+    expect(
+      terminalCtrlSlashSequence(
+        evt({ ctrlKey: true, altKey: true, key: "/", code: "Slash" }),
+      ),
+    ).toBeNull();
+  });
 });
 
 describe("terminalWordNavigationSequence", () => {

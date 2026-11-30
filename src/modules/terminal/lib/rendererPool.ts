@@ -22,7 +22,7 @@ import {
   resetImeBridge,
   transitionImeBridgeOwner,
 } from "./imeBridge";
-import { terminalReadlineSequence } from "./keymap";
+import { terminalCtrlSlashSequence, terminalReadlineSequence } from "./keymap";
 import { PTY_RESIZE_DEBOUNCE_MS } from "./ptyResizeScheduler";
 import {
   installSelectionHighlight,
@@ -371,6 +371,12 @@ function createSlot(): Slot {
     if (readlineSequence) {
       event.preventDefault();
       if (event.type === "keydown") bridge.writeToPty(readlineSequence);
+      return false;
+    }
+    const ctrlSlash = terminalCtrlSlashSequence(event);
+    if (ctrlSlash) {
+      event.preventDefault();
+      if (event.type === "keydown") bridge.writeToPty(ctrlSlash);
       return false;
     }
     if (isShiftEnter(event)) {
