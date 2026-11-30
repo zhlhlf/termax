@@ -1,10 +1,24 @@
 name: Release
 
+# Pushes to main publish a rolling prerelease tagged v<version>-pre so they
+# never overwrite a published stable release. Push a v<version> tag, or run
+# this workflow with channel=stable, to publish the stable release.
 on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   workflow_dispatch:
+    inputs:
+      channel:
+        description: "Release channel"
+        required: true
+        default: prerelease
+        type: choice
+        options:
+          - prerelease
+          - stable
 
 jobs:
   publish-tauri:
@@ -14,6 +28,8 @@ jobs:
     outputs:
       updater_signing: ${{ steps.updater-signing.outputs.enabled }}
       version: ${{ steps.version.outputs.value }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     strategy:
       fail-fast: false
       matrix:
@@ -81,7 +97,40 @@ jobs:
       - name: Read release version
         id: version
         shell: bash
-        run: echo "value=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          DISPATCH_CHANNEL: ${{ inputs.channel }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            channel="${DISPATCH_CHANNEL:-prerelease}"
+          elif [[ "$REF_TYPE" == "tag" ]]; then
+            if [[ "$REF_NAME" == "v${version}" ]]; then
+              channel=stable
+            elif [[ "$REF_NAME" == "v${version}-pre" ]]; then
+              channel=prerelease
+            else
+              echo "::error::tag $REF_NAME does not match package.json version v$version"
+              exit 1
+            fi
+          else
+            channel=prerelease
+          fi
+
+          if [[ "$channel" == "stable" ]]; then
+            tag="v${version}"
+            prerelease=false
+          else
+            tag="v${version}-pre"
+            prerelease=true
+          fi
+
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -180,11 +229,11 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
         with:
-          tagName: v${{ steps.version.outputs.value }}
-          releaseName: v${{ steps.version.outputs.value }}
+          tagName: ${{ steps.version.outputs.tag }}
+          releaseName: ${{ steps.version.outputs.tag }}
           releaseBody: "See the assets to download and install. Auto-update is built in."
           releaseDraft: false
-          prerelease: true
+          prerelease: ${{ steps.version.outputs.prerelease }}
           args: ${{ matrix.args }}
 
       - id: tauri-without-updater
@@ -197,11 +246,11 @@ jobs:
           APPLE_SIGNING_IDENTITY: "-"
 
         with:
-          tagName: v${{ steps.version.outputs.value }}
-          releaseName: v${{ steps.version.outputs.value }}
+          tagName: ${{ steps.version.outputs.tag }}
+          releaseName: ${{ steps.version.outputs.tag }}
           releaseBody: "See the assets to download and install. Auto-update is built in."
           releaseDraft: false
-          prerelease: true
+          prerelease: ${{ steps.version.outputs.prerelease }}
           args: ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
       # Portable Windows build: the install layout minus the uninstaller, zipped
@@ -214,7 +263,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: v${{ steps.version.outputs.value }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           $ErrorActionPreference = "Stop"
           $releaseDir = "src-tauri/target/${{ matrix.rust-target }}/release"
@@ -265,7 +314,7 @@ jobs:
         if: matrix.platform == 'ubuntu-22.04' && steps.updater-signing.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: v${{ steps.version.outputs.value }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
@@ -375,7 +424,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: v${{ steps.version.outputs.value }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
@@ -426,7 +475,7 @@ jobs:
       - name: Patch latest.json with re-signed AppImage and Windows signatures
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: v${{ needs.publish-tauri.outputs.version }}
+          RELEASE_TAG: ${{ needs.publish-tauri.outputs.tag }}
         run: |
           set -euo pipefail
           TAG="$RELEASE_TAG"
@@ -482,3 +531,26 @@ jobs:
           mv latest.json.tmp latest.json
 
           gh release upload "$TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
+
+  # tauri-action only updates the name and body of an existing release, so the
+  # prerelease flag has to be enforced here. A stable run also claims Latest so
+  # the updater endpoint (releases/latest/download/latest.json) serves it.
+  finalize-release:
+    needs: publish-tauri
+    if: needs.publish-tauri.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Set release channel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.publish-tauri.outputs.tag }}
+          PRERELEASE: ${{ needs.publish-tauri.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRERELEASE" == "true" ]]; then
+            gh release edit "$RELEASE_TAG" --prerelease --repo "$GITHUB_REPOSITORY"
+          else
+            gh release edit "$RELEASE_TAG" --prerelease=false --latest --repo "$GITHUB_REPOSITORY"
+          fi
