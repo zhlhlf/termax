@@ -103,7 +103,7 @@ export const TerminalPane = memo(
     return (
       <div
         data-terax-terminal-surface=""
-        className="zoom-exempt relative h-full w-full overflow-hidden"
+        className="relative h-full w-full overflow-hidden"
         style={{
           visibility: visible ? "visible" : "hidden",
           pointerEvents: visible ? "auto" : "none",

@@ -184,10 +184,6 @@
   --terminal-ansi-bright-white: #f7f7f7;
 }
 
-:root {
-  --app-zoom: 1;
-}
-
 /* Floating-pane chrome. `--frame` is the canvas the panes sit on (header,
  * status bar, gutters); a pane keeps `--background` so the terminal canvas and the
  * pane surface stay the same color. Both are derived from tokens every theme
@@ -231,13 +227,6 @@ html[data-chrome="borderless"] .terax-bg-surface,
 html[data-chrome="native"] .terax-bg-surface {
   border-radius: var(--window-radius);
 }
-.zoom-content {
-  zoom: var(--app-zoom);
-}
-.zoom-exempt {
-  zoom: calc(1 / var(--app-zoom));
-}
-
 /* Custom window chrome (Linux/Windows): the OS gives us a transparent
  * borderless window, and we paint the rounded corners + border + shadow
  * ourselves so the app doesn't look naked on GNOME/KDE/Hyprland. */
