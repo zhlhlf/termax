@@ -4,6 +4,10 @@ import { usePreferencesStore } from "@/modules/settings/preferences";
 import type { TerminalCursorStyle } from "@/modules/settings/store";
 import type { TerminalSearchController } from "@/modules/terminal/search/TerminalSearchController";
 import { buildTerminalTheme } from "@/styles/terminalTheme";
+import {
+  suppressOpaqueBlackBackgrounds,
+  suppressOpaqueBlackBackgroundsInDom,
+} from "./transparentBackgrounds";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { SerializeAddon } from "@xterm/addon-serialize";
@@ -281,6 +285,7 @@ function createSlot(): Slot {
   host.setAttribute("data-terax-slot", String(slots.length));
   getRecycler().appendChild(host);
   term.open(host);
+  suppressOpaqueBlackBackgroundsInDom(term);
   const disposeSelectionHighlight = installSelectionHighlight(term);
 
   const slot: Slot = {
@@ -912,6 +917,7 @@ function attachWebgl(slot: Slot): void {
     });
     slot.term.loadAddon(webgl);
     suppressNativeSelectionPaint(webgl);
+    suppressOpaqueBlackBackgrounds(webgl);
     const after = elem.querySelectorAll<HTMLCanvasElement>("canvas");
     const added: HTMLCanvasElement[] = [];
     for (const c of after) if (!before.has(c)) added.push(c);

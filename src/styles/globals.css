@@ -354,6 +354,23 @@ html[data-app-alpha="on"] .xterm-viewport {
 html[data-app-alpha="on"] .xterm .xterm-selection div {
   background-color: transparent !important;
 }
+/* DOM renderer fallback: black and near-black backgrounds are opaque xterm
+ * classes, so they need the same transparency as the WebGL rectangle pass.
+ * Classes 232-237 are the darkest xterm greys, where TUI panels built from the
+ * probed black background land in 256-colour mode. Foreground classes are
+ * intentionally untouched. */
+html[data-app-alpha="on"] .xterm .xterm-bg-0,
+html[data-app-alpha="on"] .xterm .xterm-bg-8,
+html[data-app-alpha="on"] .xterm .xterm-bg-16,
+html[data-app-alpha="on"] .xterm .xterm-bg-232,
+html[data-app-alpha="on"] .xterm .xterm-bg-233,
+html[data-app-alpha="on"] .xterm .xterm-bg-234,
+html[data-app-alpha="on"] .xterm .xterm-bg-235,
+html[data-app-alpha="on"] .xterm .xterm-bg-236,
+html[data-app-alpha="on"] .xterm .xterm-bg-237,
+html[data-app-alpha="on"] .xterm-rows span[style*="background-color:#000000"] {
+  background-color: transparent !important;
+}
 .xterm,
 .xterm-screen,
 .xterm:focus,
