@@ -9,6 +9,7 @@ import {
   rewriteInjectedBackgrounds,
   setCellBackgroundOpacity,
   terminalCellBackgroundAlpha,
+  trailingBackgroundTrimColumn,
   vertexRgb,
 } from "./transparentBackgrounds";
 
@@ -72,6 +73,26 @@ function stubMode(dataset: Record<string, string>): void {
   vi.stubGlobal("document", { documentElement: { dataset } });
 }
 
+type FakeCell = {
+  chars: string;
+  width?: number;
+  bgDefault?: boolean;
+};
+
+function fakeLine(cells: FakeCell[]) {
+  return {
+    getCell(x: number) {
+      const source = cells[x];
+      if (!source) return undefined;
+      return {
+        getChars: () => source.chars,
+        getWidth: () => source.width ?? 1,
+        isBgDefault: () => source.bgDefault ?? true,
+      };
+    },
+  };
+}
+
 describe("transparent terminal backgrounds", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -109,6 +130,51 @@ describe("transparent terminal backgrounds", () => {
     expect(
       backgroundRgbFromStyle("background-color:rgba(0, 0, 0, 0)"),
     ).toBeUndefined();
+  });
+
+  it("trims edge-reaching backgrounds after the last visible character", () => {
+    const line = fakeLine([
+      { chars: "a", bgDefault: true },
+      { chars: "p", bgDefault: false },
+      { chars: "p", bgDefault: false },
+      { chars: " ", bgDefault: false },
+      { chars: " ", bgDefault: false },
+    ]);
+
+    expect(trailingBackgroundTrimColumn(line, 5)).toBe(3);
+  });
+
+  it("preserves full-row backgrounds that begin in the first column", () => {
+    const line = fakeLine([
+      { chars: "s", bgDefault: false },
+      { chars: "t", bgDefault: false },
+      { chars: " ", bgDefault: false },
+      { chars: " ", bgDefault: false },
+    ]);
+
+    expect(trailingBackgroundTrimColumn(line, 4)).toBeUndefined();
+  });
+
+  it("ignores rows whose background does not reach the edge", () => {
+    const line = fakeLine([
+      { chars: "a", bgDefault: true },
+      { chars: "p", bgDefault: false },
+      { chars: "p", bgDefault: false },
+      { chars: " ", bgDefault: true },
+    ]);
+
+    expect(trailingBackgroundTrimColumn(line, 4)).toBeUndefined();
+  });
+
+  it("keeps the width of wide characters when finding the trim point", () => {
+    const line = fakeLine([
+      { chars: "a", bgDefault: true },
+      { chars: "ab", width: 2, bgDefault: false },
+      { chars: "", width: 0, bgDefault: false },
+      { chars: " ", bgDefault: false },
+    ]);
+
+    expect(trailingBackgroundTrimColumn(line, 4)).toBe(3);
   });
 
   it("keeps every cell background opaque on a solid surface", () => {
@@ -199,6 +265,67 @@ describe("transparent terminal backgrounds", () => {
     expect(draw(addon)).toBe(0);
   });
 
+  it("draws trimmed WebGL backgrounds and restores the render model", () => {
+    stubMode({ appAlpha: "on" });
+    const line = fakeLine([
+      { chars: "a", bgDefault: true },
+      { chars: "p", bgDefault: false },
+      { chars: "p", bgDefault: false },
+      { chars: " ", bgDefault: false },
+      { chars: " ", bgDefault: false },
+    ]);
+    const terminal = {
+      cols: 5,
+      rows: 1,
+      buffer: {
+        active: { type: "normal", viewportY: 0, getLine: () => line },
+      },
+    };
+    const green = 0x1000000;
+    let drawn: number[] = [];
+    const rectangles = {
+      _terminal: terminal,
+      _themeService: { colors: THEME_COLORS },
+      _updateRectangle() {},
+      updateBackgrounds(model: { cells: Uint32Array }) {
+        drawn = Array.from({ length: 5 }, (_, x) => model.cells[x * 4 + 1]);
+      },
+    };
+    const addon = { _renderer: { _rectangleRenderer: { value: rectangles } } };
+    const cells = new Uint32Array(5 * 4);
+    cells[5] = green;
+    cells[9] = green;
+    cells[13] = green;
+    cells[17] = green;
+
+    installCellBackgroundOpacity(addon);
+    rectangles.updateBackgrounds({ cells });
+
+    expect(drawn).toEqual([0, green, green, 0, 0]);
+    expect(Array.from(cells)).toEqual([
+      0,
+      0,
+      0,
+      0,
+      0,
+      green,
+      0,
+      0,
+      0,
+      green,
+      0,
+      0,
+      0,
+      green,
+      0,
+      0,
+      0,
+      green,
+      0,
+      0,
+    ]);
+  });
+
   it("drops near-black truecolor fills in the DOM row factory", () => {
     stubMode({ appAlpha: "on" });
     const styles: string[] = [];
@@ -224,6 +351,51 @@ describe("transparent terminal backgrounds", () => {
       "background-color:rgba(68, 71, 90, 0.6)",
       "color:#ffffff",
     ]);
+  });
+
+  it("clamps DOM rows to the visible content before trailing fills", () => {
+    stubMode({ appAlpha: "on" });
+    let observedLength = 0;
+    class FakeRowFactory {
+      createRow(line: { getNoBgTrimmedLength: () => number }) {
+        observedLength = line.getNoBgTrimmedLength();
+        return [];
+      }
+      _addStyle(_element: unknown, _style: string) {}
+    }
+    const rowFactory = new FakeRowFactory();
+    const line = Object.assign(
+      fakeLine([
+        { chars: "a", bgDefault: true },
+        { chars: "p", bgDefault: false },
+        { chars: "p", bgDefault: false },
+        { chars: " ", bgDefault: false },
+        { chars: " ", bgDefault: false },
+      ]),
+      { getNoBgTrimmedLength: () => 5 },
+    );
+    const term = {
+      cols: 5,
+      rows: 1,
+      buffer: {
+        active: { type: "normal", viewportY: 0, getLine: () => line },
+      },
+      _core: {
+        _renderService: {
+          _renderer: {
+            value: {
+              _rowFactory: rowFactory,
+              _themeService: { colors: THEME_COLORS },
+            },
+          },
+        },
+      },
+    };
+
+    installCellBackgroundOpacityInDom(term);
+    rowFactory.createRow(line);
+
+    expect(observedLength).toBe(3);
   });
 
   it("rewrites the DOM renderer stylesheet once installed", () => {

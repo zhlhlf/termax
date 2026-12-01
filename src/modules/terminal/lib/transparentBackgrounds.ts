@@ -31,13 +31,43 @@ type RectangleRenderer = {
     endX: number,
     y: number,
   ) => void;
+  updateBackgrounds?: (model: BackgroundModel) => void;
+  _terminal?: TerminalWithBuffer;
   _themeService?: {
     colors?: ThemeColors;
   };
 };
 
+type BackgroundModel = {
+  cells: Uint32Array;
+};
+
+type BufferCell = {
+  getChars: () => string;
+  getWidth: () => number;
+  isBgDefault: () => boolean;
+};
+
+type BufferLine = {
+  getCell: (x: number, cell?: BufferCell) => BufferCell | undefined;
+};
+
+type TerminalWithBuffer = {
+  cols: number;
+  rows: number;
+  buffer?: {
+    active?: {
+      type: string;
+      viewportY: number;
+      getLine: (y: number) => BufferLine | undefined;
+    };
+  };
+};
+
 type RowFactory = {
   _addStyle?: (element: HTMLElement, style: string) => void;
+  createRow?: (lineData: BufferLine, ...args: unknown[]) => unknown;
+  _teraxTerminal?: TerminalWithBuffer;
 };
 
 type DomRenderer = {
@@ -62,6 +92,8 @@ let surfaceWatchBound = false;
 const patchedRenderers = new WeakSet<object>();
 const patchedDomRenderers = new WeakSet<object>();
 const patchedRowFactories = new WeakSet<object>();
+const RENDER_MODEL_INDICES_PER_CELL = 4;
+const RENDER_MODEL_BG_OFFSET = 1;
 
 export function setCellBackgroundOpacity(value: number): void {
   cellBackgroundOpacity = Number.isFinite(value)
@@ -177,6 +209,70 @@ function paletteRgb(color: ThemeColor | undefined): number | undefined {
   return color === undefined ? undefined : (color.rgba >>> 8) & RGB_MASK;
 }
 
+/**
+ * Some colourised programs erase to the end of the line before resetting the
+ * directory background. xterm correctly stores those blank cells with the
+ * current background, but the result is a long coloured bar in a transparent
+ * terminal. Trim only edge-reaching fills that start after the first column so
+ * full-row panels and alternate-screen TUIs keep their intentional fills.
+ */
+export function trailingBackgroundTrimColumn(
+  line: BufferLine,
+  cols: number,
+): number | undefined {
+  if (cols <= 0) return undefined;
+  const first = line.getCell(0);
+  if (!first?.isBgDefault()) return undefined;
+  const last = line.getCell(cols - 1);
+  if (!last || last.isBgDefault()) return undefined;
+
+  const cell = line.getCell(0);
+  let contentEnd = 0;
+  for (let x = 0; x < cols; x++) {
+    const current = line.getCell(x, cell);
+    if (!current) continue;
+    if ((current.getChars() ?? "").trim().length === 0) continue;
+    contentEnd = Math.max(
+      contentEnd,
+      Math.min(cols, x + Math.max(1, current.getWidth())),
+    );
+  }
+  return contentEnd > 0 && contentEnd < cols ? contentEnd : undefined;
+}
+
+function lineForViewportRow(
+  terminal: TerminalWithBuffer,
+  row: number,
+): BufferLine | undefined {
+  const active = terminal.buffer?.active;
+  if (active?.type !== "normal") return undefined;
+  return active.getLine(active.viewportY + row);
+}
+
+function trimModelTrailingBackgrounds(
+  model: BackgroundModel,
+  terminal: TerminalWithBuffer,
+): [number, number][] {
+  const changes: [number, number][] = [];
+  if (terminal.cols <= 0 || terminal.rows <= 0) return changes;
+
+  for (let y = 0; y < terminal.rows; y++) {
+    const line = lineForViewportRow(terminal, y);
+    if (!line) continue;
+    const trimColumn = trailingBackgroundTrimColumn(line, terminal.cols);
+    if (trimColumn === undefined) continue;
+    const rowOffset = y * terminal.cols * RENDER_MODEL_INDICES_PER_CELL;
+    for (let x = trimColumn; x < terminal.cols; x++) {
+      const index =
+        rowOffset + x * RENDER_MODEL_INDICES_PER_CELL + RENDER_MODEL_BG_OFFSET;
+      if (index >= model.cells.length || model.cells[index] === 0) continue;
+      changes.push([index, model.cells[index]]);
+      model.cells[index] = 0;
+    }
+  }
+  return changes;
+}
+
 export function rewriteInjectedBackgrounds(
   colors: ThemeColors,
   css: string,
@@ -219,7 +315,24 @@ export function installCellBackgroundOpacity(addon: unknown): void {
     const original = rectangles._updateRectangle;
     if (typeof original !== "function") return;
 
+    const originalUpdateBackgrounds = rectangles.updateBackgrounds;
+
     patchedRenderers.add(rectangles);
+    const terminal = rectangles._terminal;
+    if (typeof originalUpdateBackgrounds === "function" && terminal) {
+      rectangles.updateBackgrounds = (model) => {
+        if (surfaceMode() === "solid") {
+          originalUpdateBackgrounds.call(rectangles, model);
+          return;
+        }
+        const changes = trimModelTrailingBackgrounds(model, terminal);
+        try {
+          originalUpdateBackgrounds.call(rectangles, model);
+        } finally {
+          for (const [index, value] of changes) model.cells[index] = value;
+        }
+      };
+    }
     rectangles._updateRectangle = (
       vertices,
       offset,
@@ -272,34 +385,70 @@ function patchDomRenderer(renderer: DomRenderer): void {
   };
 }
 
-function patchRowFactory(rowFactory: RowFactory): void {
+function patchRowFactory(
+  rowFactory: RowFactory,
+  terminal: TerminalWithBuffer,
+): void {
+  rowFactory._teraxTerminal = terminal;
   const prototype = Object.getPrototypeOf(rowFactory) as RowFactory | null;
   if (!prototype || patchedRowFactories.has(prototype)) return;
-  const original = prototype._addStyle;
-  if (typeof original !== "function") return;
+  const originalAddStyle = prototype._addStyle;
+  const originalCreateRow = prototype.createRow;
 
   patchedRowFactories.add(prototype);
-  prototype._addStyle = function (
-    this: RowFactory,
-    element: HTMLElement,
-    style: string,
-  ): void {
-    if (surfaceMode() === "solid") {
-      original.call(this, element, style);
-      return;
-    }
-    const rgb = backgroundRgbFromStyle(style);
-    if (rgb === undefined) {
-      original.call(this, element, style);
-      return;
-    }
-    const alpha = terminalCellBackgroundAlpha(rgb, false);
-    if (alpha === undefined) {
-      original.call(this, element, style);
-      return;
-    }
-    original.call(this, element, `background-color:${rgbaCss(rgb, alpha)}`);
-  };
+  if (typeof originalCreateRow === "function") {
+    prototype.createRow = function (
+      this: RowFactory,
+      lineData: BufferLine,
+      ...args: unknown[]
+    ): unknown {
+      const terminalForRow = this._teraxTerminal;
+      if (surfaceMode() !== "solid" && terminalForRow) {
+        const trimColumn = trailingBackgroundTrimColumn(
+          lineData,
+          terminalForRow.cols,
+        );
+        if (trimColumn !== undefined) {
+          const shortenedLine = new Proxy(lineData, {
+            get(target, property) {
+              if (property === "getNoBgTrimmedLength") return () => trimColumn;
+              const value = Reflect.get(target, property);
+              return typeof value === "function" ? value.bind(target) : value;
+            },
+          });
+          return originalCreateRow.call(this, shortenedLine, ...args);
+        }
+      }
+      return originalCreateRow.call(this, lineData, ...args);
+    };
+  }
+  if (typeof originalAddStyle === "function") {
+    prototype._addStyle = function (
+      this: RowFactory,
+      element: HTMLElement,
+      style: string,
+    ): void {
+      if (surfaceMode() === "solid") {
+        originalAddStyle.call(this, element, style);
+        return;
+      }
+      const rgb = backgroundRgbFromStyle(style);
+      if (rgb === undefined) {
+        originalAddStyle.call(this, element, style);
+        return;
+      }
+      const alpha = terminalCellBackgroundAlpha(rgb, false);
+      if (alpha === undefined) {
+        originalAddStyle.call(this, element, style);
+        return;
+      }
+      originalAddStyle.call(
+        this,
+        element,
+        `background-color:${rgbaCss(rgb, alpha)}`,
+      );
+    };
+  }
 }
 
 /**
@@ -314,7 +463,9 @@ export function installCellBackgroundOpacityInDom(term: unknown): void {
     const renderer = renderService?._renderer?.value;
     if (!renderer) return;
     patchDomRenderer(renderer);
-    if (renderer._rowFactory) patchRowFactory(renderer._rowFactory);
+    if (renderer._rowFactory) {
+      patchRowFactory(renderer._rowFactory, term as TerminalWithBuffer);
+    }
     const colors = renderer._themeService?.colors;
     if (colors) renderer._injectCss?.(colors);
   } catch {}
