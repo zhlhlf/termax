@@ -34,6 +34,7 @@ import {
   setLanguage,
   setRestoreWindowState,
   setShowHeaderSearch,
+  setTerminalCellBackgroundOpacity,
   setTerminalCursorBlink,
   setTerminalCursorStyle,
   setTerminalFontFamily,
@@ -122,6 +123,9 @@ export function GeneralSection() {
   );
   const terminalFontSize = usePreferencesStore((s) => s.terminalFontSize);
   const terminalScrollback = usePreferencesStore((s) => s.terminalScrollback);
+  const terminalCellBackgroundOpacity = usePreferencesStore(
+    (s) => s.terminalCellBackgroundOpacity,
+  );
   const confirmCloseRunningTerminal = usePreferencesStore(
     (s) => s.confirmCloseRunningTerminal,
   );
@@ -322,6 +326,28 @@ export function GeneralSection() {
               ))}
             </SelectContent>
           </Select>
+        </SettingRow>
+        <SettingRow
+          title={t("settings.general.cellBackgroundOpacity.title")}
+          description={t(
+            "settings.general.cellBackgroundOpacity.description",
+          )}
+        >
+          <div className="flex w-52 items-center gap-2">
+            <Slider
+              className="flex-1"
+              value={[terminalCellBackgroundOpacity]}
+              min={0}
+              max={1}
+              step={0.05}
+              onValueChange={(v) =>
+                void setTerminalCellBackgroundOpacity(v[0] ?? 0.6)
+              }
+            />
+            <span className="w-9 text-right text-[11px] tabular-nums text-muted-foreground">
+              {Math.round(terminalCellBackgroundOpacity * 100)}%
+            </span>
+          </div>
         </SettingRow>
         <FontFamilyPicker
           value={terminalFontFamily}

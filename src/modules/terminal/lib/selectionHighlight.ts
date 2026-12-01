@@ -192,6 +192,25 @@ export function installSelectionHighlight(term: Terminal): () => void {
     term.onResize(schedule),
   ];
 
+  // xterm only fires onSelectionChange when the drag ends, so a selection
+  // being extended would stay invisible until mouseup without this.
+  let dragging = false;
+  const onDragMove = (): void => schedule();
+  const onMouseDown = (event: MouseEvent): void => {
+    if (event.button !== 0) return;
+    dragging = true;
+    doc.addEventListener("mousemove", onDragMove, true);
+  };
+  const onMouseUp = (): void => {
+    if (!dragging) return;
+    dragging = false;
+    doc.removeEventListener("mousemove", onDragMove, true);
+    schedule();
+  };
+  const element = term.element;
+  element?.addEventListener("mousedown", onMouseDown, true);
+  doc.addEventListener("mouseup", onMouseUp, true);
+
   schedule();
 
   return () => {
@@ -203,6 +222,9 @@ export function installSelectionHighlight(term: Terminal): () => void {
         d.dispose();
       } catch {}
     }
+    element?.removeEventListener("mousedown", onMouseDown, true);
+    doc.removeEventListener("mousemove", onDragMove, true);
+    doc.removeEventListener("mouseup", onMouseUp, true);
     host?.remove();
     host = null;
     cells = [];

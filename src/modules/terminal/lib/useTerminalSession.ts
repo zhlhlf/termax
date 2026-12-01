@@ -24,6 +24,7 @@ import { openPty, type PtySession } from "./pty-bridge";
 import {
   acquireSlot,
   applyBackgroundActive,
+  applyCellBackgroundOpacity,
   applyCursorBlink,
   applyCursorStyle,
   applyLetterSpacing,
@@ -740,6 +741,14 @@ export function useTerminalSession({
     (state) => state.backgroundKind === "image" && !!state.backgroundImageId,
   );
   useEffect(() => applyBackgroundActive(backgroundActive), [backgroundActive]);
+
+  const cellBackgroundOpacity = usePreferencesStore(
+    (state) => state.terminalCellBackgroundOpacity,
+  );
+  useEffect(
+    () => applyCellBackgroundOpacity(cellBackgroundOpacity),
+    [cellBackgroundOpacity],
+  );
 
   const screenReader = usePreferencesStore(
     (state) => state.terminalScreenReader,

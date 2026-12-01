@@ -50,6 +50,9 @@ export const zhCN: Record<keyof typeof en, string> = {
   "settings.general.cursorStyle.bar": "竖线",
   "settings.general.cursorStyle.block": "方块",
   "settings.general.cursorStyle.underline": "下划线",
+  "settings.general.cellBackgroundOpacity.title": "单元格背景不透明度",
+  "settings.general.cellBackgroundOpacity.description":
+    "终端中带颜色的单元格背景（如文件列表高亮）的透明度。仅在窗口透明或使用背景图时生效。",
   "settings.general.fontFamily.title": "终端字体",
   "settings.general.fontFamily.description":
     "选择内置字体、已导入的字体文件、检测到的 Nerd Font，或输入自定义字体族。",

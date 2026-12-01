@@ -45,6 +45,9 @@ export const en = {
   "settings.general.cursorStyle.bar": "Bar",
   "settings.general.cursorStyle.block": "Block",
   "settings.general.cursorStyle.underline": "Underline",
+  "settings.general.cellBackgroundOpacity.title": "Cell background opacity",
+  "settings.general.cellBackgroundOpacity.description":
+    "Alpha of coloured terminal cell backgrounds, such as file-list highlights. Used when the window is translucent or a background image is set.",
   "settings.general.fontFamily.title": "Terminal font",
   "settings.general.fontFamily.description":
     "Choose the bundled font, an imported font file, a detected Nerd Font, or a custom family.",

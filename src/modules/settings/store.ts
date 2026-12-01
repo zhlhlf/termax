@@ -37,6 +37,9 @@ export type Preferences = {
   terminalLetterSpacing: number;
   terminalFontSize: number;
   terminalScrollback: number;
+  /** Alpha for coloured terminal cell backgrounds while the surface is
+   *  translucent. 0 hides them, 1 keeps the full theme colour. */
+  terminalCellBackgroundOpacity: number;
   confirmCloseRunningTerminal: boolean;
   lastWslDistro: string | null;
   zoomLevel: number;
@@ -68,6 +71,7 @@ const KEY_TERMINAL_SHELL = "terminalShell";
 const KEY_TERMINAL_LETTER_SPACING = "terminalLetterSpacing";
 const KEY_TERMINAL_FONT_SIZE = "terminalFontSize";
 const KEY_TERMINAL_SCROLLBACK = "terminalScrollback";
+const KEY_TERMINAL_CELL_BACKGROUND_OPACITY = "terminalCellBackgroundOpacity";
 const KEY_CONFIRM_CLOSE_RUNNING_TERMINAL = "confirmCloseRunningTerminal";
 const KEY_LAST_WSL_DISTRO = "lastWslDistro";
 const KEY_ZOOM_LEVEL = "zoomLevel";
@@ -89,6 +93,8 @@ export const TERMINAL_SCROLLBACK_MAX = 50_000;
 export const TERMINAL_SCROLLBACK_PRESETS = [
   500, 1000, 2000, 5000, 10_000, 25_000,
 ] as const;
+
+export const TERMINAL_CELL_BACKGROUND_OPACITY_DEFAULT = 0.6;
 
 export const DEFAULT_PREFERENCES: Preferences = {
   theme: "system",
@@ -113,6 +119,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   terminalLetterSpacing: 0,
   terminalFontSize: TERMINAL_FONT_SIZE_DEFAULT,
   terminalScrollback: TERMINAL_SCROLLBACK_DEFAULT,
+  terminalCellBackgroundOpacity: TERMINAL_CELL_BACKGROUND_OPACITY_DEFAULT,
   confirmCloseRunningTerminal: true,
   lastWslDistro: null,
   zoomLevel: 1.0,
@@ -199,6 +206,10 @@ export async function loadPreferences(): Promise<Preferences> {
     terminalScrollback: clampScrollback(
       get<number>(KEY_TERMINAL_SCROLLBACK) ??
         DEFAULT_PREFERENCES.terminalScrollback,
+    ),
+    terminalCellBackgroundOpacity: clampCellBackgroundOpacity(
+      get<number>(KEY_TERMINAL_CELL_BACKGROUND_OPACITY) ??
+        DEFAULT_PREFERENCES.terminalCellBackgroundOpacity,
     ),
     confirmCloseRunningTerminal:
       get<boolean>(KEY_CONFIRM_CLOSE_RUNNING_TERMINAL) ??
@@ -364,8 +375,24 @@ function clampScrollback(value: number): number {
   );
 }
 
+function clampCellBackgroundOpacity(value: number): number {
+  if (!Number.isFinite(value)) {
+    return TERMINAL_CELL_BACKGROUND_OPACITY_DEFAULT;
+  }
+  return Math.min(1, Math.max(0, value));
+}
+
 export async function setTerminalScrollback(value: number): Promise<void> {
   await writePref(KEY_TERMINAL_SCROLLBACK, clampScrollback(value));
+}
+
+export async function setTerminalCellBackgroundOpacity(
+  value: number,
+): Promise<void> {
+  await writePref(
+    KEY_TERMINAL_CELL_BACKGROUND_OPACITY,
+    clampCellBackgroundOpacity(value),
+  );
 }
 
 export async function setConfirmCloseRunningTerminal(
@@ -424,6 +451,7 @@ export async function onPreferencesChange(
     [KEY_TERMINAL_LETTER_SPACING]: "terminalLetterSpacing",
     [KEY_TERMINAL_FONT_SIZE]: "terminalFontSize",
     [KEY_TERMINAL_SCROLLBACK]: "terminalScrollback",
+    [KEY_TERMINAL_CELL_BACKGROUND_OPACITY]: "terminalCellBackgroundOpacity",
     [KEY_CONFIRM_CLOSE_RUNNING_TERMINAL]: "confirmCloseRunningTerminal",
     [KEY_LAST_WSL_DISTRO]: "lastWslDistro",
     [KEY_ZOOM_LEVEL]: "zoomLevel",

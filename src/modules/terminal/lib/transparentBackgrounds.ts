@@ -2,7 +2,20 @@ const RGB_MASK = 0xffffff;
 const BLACK_RGB = 0x000000;
 const DARK_BACKGROUND_MAX_CHANNEL = 0x40;
 const DARK_BACKGROUND_MAX_SPREAD = 0x08;
+export const CELL_BACKGROUND_OPACITY_DEFAULT = 0.6;
 const BACKGROUND_HEX_STYLE = /^background-color:#([0-9a-fA-F]{6})$/;
+const INVERTED_DEFAULT_COLOR = 257;
+const INJECTED_BACKGROUND_RULE =
+  /(\.xterm-bg-(\d+)\s*\{\s*background-color:\s*)([^;}]+)/g;
+
+type SurfaceMode = "solid" | "app-alpha" | "image";
+
+type ThemeColor = { rgba: number };
+
+type ThemeColors = {
+  ansi?: ReadonlyArray<ThemeColor>;
+  foreground?: ThemeColor;
+};
 
 type RectangleVertices = {
   attributes: Float32Array;
@@ -19,20 +32,75 @@ type RectangleRenderer = {
     y: number,
   ) => void;
   _themeService?: {
-    colors?: {
-      ansi?: ReadonlyArray<{ rgba: number }>;
-    };
+    colors?: ThemeColors;
   };
 };
 
+type RowFactory = {
+  _addStyle?: (element: HTMLElement, style: string) => void;
+};
+
+type DomRenderer = {
+  _injectCss?: (colors: ThemeColors) => void;
+  _themeService?: { colors?: ThemeColors };
+  _themeStyleElement?: HTMLStyleElement;
+  _rowFactory?: RowFactory;
+};
+
+type TerminalWithDomRenderer = {
+  _core?: {
+    _renderService?: {
+      _renderer?: { value?: DomRenderer | null } | null;
+    } | null;
+  } | null;
+};
+
+let cellBackgroundOpacity = CELL_BACKGROUND_OPACITY_DEFAULT;
+let cachedSurfaceMode: SurfaceMode | null = null;
+let surfaceWatchBound = false;
+
 const patchedRenderers = new WeakSet<object>();
+const patchedDomRenderers = new WeakSet<object>();
 const patchedRowFactories = new WeakSet<object>();
 
-function surfaceTransparent(): boolean {
-  return (
-    typeof document !== "undefined" &&
-    document.documentElement.dataset.appAlpha === "on"
-  );
+export function setCellBackgroundOpacity(value: number): void {
+  cellBackgroundOpacity = Number.isFinite(value)
+    ? Math.min(1, Math.max(0, value))
+    : CELL_BACKGROUND_OPACITY_DEFAULT;
+  if (typeof document !== "undefined") cachedSurfaceMode = readSurfaceMode();
+}
+
+function readSurfaceMode(): SurfaceMode {
+  if (typeof document === "undefined") return "solid";
+  const { dataset } = document.documentElement;
+  if (dataset.appAlpha === "on") return "app-alpha";
+  if (dataset.bgImage === "on") return "image";
+  return "solid";
+}
+
+function bindSurfaceWatch(): void {
+  if (
+    surfaceWatchBound ||
+    typeof document === "undefined" ||
+    typeof MutationObserver === "undefined"
+  ) {
+    return;
+  }
+  surfaceWatchBound = true;
+  cachedSurfaceMode = readSurfaceMode();
+  new MutationObserver(() => {
+    cachedSurfaceMode = readSurfaceMode();
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-app-alpha", "data-bg-image"],
+  });
+}
+
+function surfaceMode(): SurfaceMode {
+  if (typeof document === "undefined") return "solid";
+  if (typeof MutationObserver === "undefined") return readSurfaceMode();
+  bindSurfaceWatch();
+  return cachedSurfaceMode ?? readSurfaceMode();
 }
 
 function channelToByte(value: number): number {
@@ -74,15 +142,30 @@ export function isDarkNeutralBackground(rgb: number): boolean {
   );
 }
 
-export function shouldSuppressBackground(
+/**
+ * Solid surfaces keep the theme colour. Translucent surfaces paint a partial
+ * fill so a background image or the desktop stays visible. On app-alpha, a
+ * neutral dark fill is the terminal background that Codex probed and must
+ * disappear fully; coloured fills such as file-list highlights stay readable
+ * but see-through.
+ */
+export function terminalCellBackgroundAlpha(
   rgb: number,
-  ansiBlack: number | undefined,
-  ansiBrightBlack: number | undefined,
-): boolean {
-  return (
-    isBlackBackground(rgb, ansiBlack, ansiBrightBlack) ||
-    isDarkNeutralBackground(rgb)
-  );
+  paletteBlack: boolean,
+): number | undefined {
+  const mode = surfaceMode();
+  if (mode === "solid") return undefined;
+  if (mode === "image") return cellBackgroundOpacity;
+  if (paletteBlack || isDarkNeutralBackground(rgb)) return 0;
+  return cellBackgroundOpacity;
+}
+
+export function rgbaCss(rgb: number, alpha: number): string {
+  if (alpha === 0) return "transparent";
+  const red = (rgb >> 16) & 0xff;
+  const green = (rgb >> 8) & 0xff;
+  const blue = rgb & 0xff;
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
 
 export function backgroundRgbFromStyle(style: string): number | undefined {
@@ -90,17 +173,39 @@ export function backgroundRgbFromStyle(style: string): number | undefined {
   return match === null ? undefined : Number.parseInt(match[1], 16);
 }
 
-function paletteRgb(color: { rgba: number } | undefined): number | undefined {
+function paletteRgb(color: ThemeColor | undefined): number | undefined {
   return color === undefined ? undefined : (color.rgba >>> 8) & RGB_MASK;
+}
+
+export function rewriteInjectedBackgrounds(
+  colors: ThemeColors,
+  css: string,
+): string {
+  return css.replace(
+    INJECTED_BACKGROUND_RULE,
+    (match, prefix: string, indexText: string) => {
+      const index = Number(indexText);
+      const color =
+        index === INVERTED_DEFAULT_COLOR
+          ? colors.foreground
+          : colors.ansi?.[index];
+      const rgb = paletteRgb(color);
+      if (rgb === undefined) return match;
+      const alpha = terminalCellBackgroundAlpha(
+        rgb,
+        index === 0 || index === 8,
+      );
+      return alpha === undefined ? match : `${prefix}${rgbaCss(rgb, alpha)}`;
+    },
+  );
 }
 
 /**
  * xterm's WebGL rectangle renderer forces every cell background to opaque,
- * even when the theme color carries alpha. On a translucent surface that turns
- * ANSI black backgrounds into solid blocks. Patch only the background pass so
+ * even when the theme colour carries alpha. Patch only the background pass so
  * text and selection rendering keep their normal colors.
  */
-export function suppressOpaqueBlackBackgrounds(addon: unknown): void {
+export function installCellBackgroundOpacity(addon: unknown): void {
   try {
     const renderer = (
       addon as {
@@ -125,7 +230,7 @@ export function suppressOpaqueBlackBackgrounds(addon: unknown): void {
       y,
     ) => {
       original.call(rectangles, vertices, offset, fg, bg, startX, endX, y);
-      if (!surfaceTransparent()) return;
+      if (surfaceMode() === "solid") return;
 
       const colorOffset = offset + 4;
       const rgb = vertexRgb(
@@ -134,64 +239,94 @@ export function suppressOpaqueBlackBackgrounds(addon: unknown): void {
         vertices.attributes[colorOffset + 2],
       );
       const ansi = rectangles._themeService?.colors?.ansi;
-      if (
-        shouldSuppressBackground(
-          rgb,
-          paletteRgb(ansi?.[0]),
-          paletteRgb(ansi?.[8]),
-        )
-      ) {
-        vertices.attributes[offset + 7] = 0;
-      }
+      const paletteBlack = isBlackBackground(
+        rgb,
+        paletteRgb(ansi?.[0]),
+        paletteRgb(ansi?.[8]),
+      );
+      const alpha = terminalCellBackgroundAlpha(rgb, paletteBlack);
+      if (alpha !== undefined) vertices.attributes[offset + 7] = alpha;
     };
   } catch {}
 }
 
-type RowFactory = {
-  _addStyle?: (element: HTMLElement, style: string) => void;
-};
+function patchDomRenderer(renderer: DomRenderer): void {
+  const prototype = Object.getPrototypeOf(renderer) as DomRenderer | null;
+  if (!prototype || patchedDomRenderers.has(prototype)) return;
+  const original = prototype._injectCss;
+  if (typeof original !== "function") return;
 
-type TerminalWithDomRenderer = {
-  _core?: {
-    _renderService?: {
-      _renderer?: { value?: { _rowFactory?: RowFactory } | null } | null;
-    } | null;
-  } | null;
-};
+  patchedDomRenderers.add(prototype);
+  prototype._injectCss = function (
+    this: DomRenderer,
+    colors: ThemeColors,
+  ): void {
+    original.call(this, colors);
+    const style = this._themeStyleElement;
+    if (style) {
+      style.textContent = rewriteInjectedBackgrounds(
+        colors,
+        style.textContent ?? "",
+      );
+    }
+  };
+}
+
+function patchRowFactory(rowFactory: RowFactory): void {
+  const prototype = Object.getPrototypeOf(rowFactory) as RowFactory | null;
+  if (!prototype || patchedRowFactories.has(prototype)) return;
+  const original = prototype._addStyle;
+  if (typeof original !== "function") return;
+
+  patchedRowFactories.add(prototype);
+  prototype._addStyle = function (
+    this: RowFactory,
+    element: HTMLElement,
+    style: string,
+  ): void {
+    if (surfaceMode() === "solid") {
+      original.call(this, element, style);
+      return;
+    }
+    const rgb = backgroundRgbFromStyle(style);
+    if (rgb === undefined) {
+      original.call(this, element, style);
+      return;
+    }
+    const alpha = terminalCellBackgroundAlpha(rgb, false);
+    if (alpha === undefined) {
+      original.call(this, element, style);
+      return;
+    }
+    original.call(this, element, `background-color:${rgbaCss(rgb, alpha)}`);
+  };
+}
 
 /**
- * The DOM renderer writes truecolor backgrounds as inline styles, so the
- * stylesheet cannot recognise near-black fills. Patch the row factory once per
- * prototype so every DOM renderer, including a later WebGL fallback, drops
- * those fills while the surface is translucent.
+ * The DOM renderer writes truecolor backgrounds as inline styles and ANSI
+ * backgrounds as generated classes, so both the row factory and the injected
+ * stylesheet need the same alpha treatment as the WebGL rectangle pass.
  */
-export function suppressOpaqueBlackBackgroundsInDom(term: unknown): void {
+export function installCellBackgroundOpacityInDom(term: unknown): void {
   try {
     const renderService = (term as TerminalWithDomRenderer)._core
       ?._renderService;
-    const rowFactory = renderService?._renderer?.value?._rowFactory;
-    if (!rowFactory) return;
-    const prototype = Object.getPrototypeOf(rowFactory) as RowFactory | null;
-    if (!prototype || patchedRowFactories.has(prototype)) return;
-    const original = prototype._addStyle;
-    if (typeof original !== "function") return;
+    const renderer = renderService?._renderer?.value;
+    if (!renderer) return;
+    patchDomRenderer(renderer);
+    if (renderer._rowFactory) patchRowFactory(renderer._rowFactory);
+    const colors = renderer._themeService?.colors;
+    if (colors) renderer._injectCss?.(colors);
+  } catch {}
+}
 
-    patchedRowFactories.add(prototype);
-    prototype._addStyle = function (
-      this: RowFactory,
-      element: HTMLElement,
-      style: string,
-    ) {
-      const rgb = backgroundRgbFromStyle(style);
-      if (
-        rgb !== undefined &&
-        surfaceTransparent() &&
-        isDarkNeutralBackground(rgb)
-      ) {
-        original.call(this, element, "background-color:transparent");
-        return;
-      }
-      original.call(this, element, style);
-    };
+export function refreshDomCellBackgrounds(term: unknown): void {
+  try {
+    const renderer = (term as TerminalWithDomRenderer)._core?._renderService
+      ?._renderer?.value;
+    const colors = renderer?._themeService?.colors;
+    if (!renderer || !colors || typeof renderer._injectCss !== "function")
+      return;
+    renderer._injectCss(colors);
   } catch {}
 }

@@ -5,8 +5,10 @@ import type { TerminalCursorStyle } from "@/modules/settings/store";
 import type { TerminalSearchController } from "@/modules/terminal/search/TerminalSearchController";
 import { buildTerminalTheme } from "@/styles/terminalTheme";
 import {
-  suppressOpaqueBlackBackgrounds,
-  suppressOpaqueBlackBackgroundsInDom,
+  installCellBackgroundOpacity,
+  installCellBackgroundOpacityInDom,
+  refreshDomCellBackgrounds,
+  setCellBackgroundOpacity,
 } from "./transparentBackgrounds";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
@@ -148,14 +150,20 @@ function bindSurfaceThemeObserver(): void {
   surfaceObserverBound = true;
   const root = document.documentElement;
   let appAlpha = root.dataset.appAlpha ?? "";
+  let bgImage = root.dataset.bgImage ?? "";
   new MutationObserver(() => {
-    const next = root.dataset.appAlpha ?? "";
-    if (next === appAlpha) return;
-    appAlpha = next;
+    const nextAlpha = root.dataset.appAlpha ?? "";
+    const nextImage = root.dataset.bgImage ?? "";
+    if (nextAlpha === appAlpha && nextImage === bgImage) return;
+    appAlpha = nextAlpha;
+    bgImage = nextImage;
     applyTheme();
+    applyCellBackgroundOpacity(
+      usePreferencesStore.getState().terminalCellBackgroundOpacity,
+    );
   }).observe(root, {
     attributes: true,
-    attributeFilter: ["data-app-alpha"],
+    attributeFilter: ["data-app-alpha", "data-bg-image"],
   });
 }
 
@@ -252,6 +260,16 @@ export function applyBackgroundActive(active: boolean): void {
   }
 }
 
+export function applyCellBackgroundOpacity(value: number): void {
+  setCellBackgroundOpacity(value);
+  for (const slot of slots) {
+    refreshDomCellBackgrounds(slot.term);
+    try {
+      slot.term.refresh(0, slot.term.rows - 1);
+    } catch {}
+  }
+}
+
 export function applyScreenReader(enabled: boolean): void {
   for (const slot of slots) {
     if (slot.term.options.screenReaderMode === enabled) continue;
@@ -285,7 +303,7 @@ function createSlot(): Slot {
   host.setAttribute("data-terax-slot", String(slots.length));
   getRecycler().appendChild(host);
   term.open(host);
-  suppressOpaqueBlackBackgroundsInDom(term);
+  installCellBackgroundOpacityInDom(term);
   const disposeSelectionHighlight = installSelectionHighlight(term);
 
   const slot: Slot = {
@@ -917,7 +935,7 @@ function attachWebgl(slot: Slot): void {
     });
     slot.term.loadAddon(webgl);
     suppressNativeSelectionPaint(webgl);
-    suppressOpaqueBlackBackgrounds(webgl);
+    installCellBackgroundOpacity(webgl);
     const after = elem.querySelectorAll<HTMLCanvasElement>("canvas");
     const added: HTMLCanvasElement[] = [];
     for (const c of after) if (!before.has(c)) added.push(c);
