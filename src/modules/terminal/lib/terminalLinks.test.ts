@@ -19,7 +19,7 @@ describe("createTerminalLinkHandler", () => {
     focus = vi.fn();
 
     handler.activate(
-      {} as MouseEvent,
+      { ctrlKey: true } as MouseEvent,
       "https://chatgpt.com/codex/settings/usage",
     );
 
@@ -28,5 +28,39 @@ describe("createTerminalLinkHandler", () => {
     );
     await vi.waitFor(() => expect(focus).toHaveBeenCalledOnce());
     expect(initialFocus).not.toHaveBeenCalled();
+  });
+
+  it("ignores a plain click", () => {
+    const handler = createTerminalLinkHandler(() => {});
+
+    handler.activate(
+      { button: 0, ctrlKey: false, metaKey: false } as MouseEvent,
+      "https://example.com",
+    );
+
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("ignores a plain right click", () => {
+    const handler = createTerminalLinkHandler(() => {});
+
+    handler.activate(
+      { button: 2, ctrlKey: false, metaKey: false } as MouseEvent,
+      "https://example.com",
+    );
+
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("opens a right-clicked link while Ctrl is held", () => {
+    openUrl.mockResolvedValue(undefined);
+    const handler = createTerminalLinkHandler(() => {});
+
+    handler.activate(
+      { button: 2, ctrlKey: true, metaKey: false } as MouseEvent,
+      "https://example.com",
+    );
+
+    expect(openUrl).toHaveBeenCalledWith("https://example.com");
   });
 });

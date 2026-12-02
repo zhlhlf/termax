@@ -72,6 +72,8 @@ export const TerminalPane = memo(
       const handlePointerDown = (event: PointerEvent) => {
         if (
           event.button !== 2 ||
+          event.ctrlKey ||
+          event.metaKey ||
           !shouldHandleTerminalRightClick(event, session.mouseTracking())
         )
           return;

@@ -38,12 +38,16 @@ import {
   readTerminalClipboard,
   writeTerminalClipboard,
 } from "./terminalClipboard";
-import { createTerminalLinkHandler } from "./terminalLinks";
+import {
+  createTerminalLinkHandler,
+  shouldOpenTerminalLink,
+} from "./terminalLinks";
 import { pasteIntoTerminal } from "./terminalPaste";
 
 export const POOL_MAX_SIZE = 5;
 const FIT_DEBOUNCE_MS = 8;
 const SNAPSHOT_SCROLLBACK_CAP = 5_000;
+const MINIMUM_FIT_COLS = 2;
 
 export type SlotAdapter = {
   resolveLeaf(leafId: number): LeafBridge | null;
@@ -277,6 +281,66 @@ export function applyScreenReader(enabled: boolean): void {
   }
 }
 
+type FitCellMetrics = { width: number; height: number };
+
+type TerminalWithRenderDimensions = {
+  _core?: {
+    _renderService?: {
+      dimensions?: { css?: { cell?: FitCellMetrics } };
+    };
+  };
+};
+
+export function fullWidthFitColumns(input: {
+  parentWidth: number;
+  paddingLeft: number;
+  paddingRight: number;
+  cellWidth: number;
+}): number {
+  if (!(input.cellWidth > 0)) return MINIMUM_FIT_COLS;
+  const availableWidth = Math.max(
+    0,
+    input.parentWidth - input.paddingLeft - input.paddingRight,
+  );
+  return Math.max(
+    MINIMUM_FIT_COLS,
+    Math.floor(availableWidth / input.cellWidth),
+  );
+}
+
+function readPx(style: CSSStyleDeclaration, property: string): number {
+  const value = parseInt(style.getPropertyValue(property), 10);
+  return Number.isFinite(value) ? value : 0;
+}
+
+// xterm's FitAddon reserves the scrollbar width whenever scrollback > 0 even
+// though Terax hides the scrollbar in CSS. Recompute columns from the full
+// container width so the grid fills it symmetrically; keep the addon's rows.
+function installFullWidthFit(term: Terminal, fitAddon: FitAddon): void {
+  const proposeDimensions = fitAddon.proposeDimensions.bind(fitAddon);
+  fitAddon.proposeDimensions = () => {
+    const dims = proposeDimensions();
+    if (!dims) return dims;
+    const element = term.element;
+    const parent = element?.parentElement;
+    if (!element || !parent) return dims;
+    const cell = (term as TerminalWithRenderDimensions)._core?._renderService
+      ?.dimensions?.css?.cell;
+    if (!cell || !(cell.width > 0)) return dims;
+    const parentStyle = window.getComputedStyle(parent);
+    const elementStyle = window.getComputedStyle(element);
+    return {
+      cols: fullWidthFitColumns({
+        parentWidth: Math.max(0, readPx(parentStyle, "width")),
+        paddingLeft: readPx(elementStyle, "padding-left"),
+        paddingRight: readPx(elementStyle, "padding-right"),
+        cellWidth: cell.width,
+      }),
+      rows: dims.rows,
+    };
+  };
+}
+
 function createSlot(): Slot {
   let focusTerminal = () => {};
   const term = new Terminal({
@@ -288,12 +352,14 @@ function createSlot(): Slot {
   const searchAddon = new SearchAddon();
   const serializeAddon = new SerializeAddon();
   term.loadAddon(fitAddon);
+  installFullWidthFit(term, fitAddon);
   term.loadAddon(searchAddon);
   term.loadAddon(serializeAddon);
   term.loadAddon(new Unicode11Addon());
   term.unicode.activeVersion = "11";
   term.loadAddon(
-    new WebLinksAddon((_e, uri) => {
+    new WebLinksAddon((event, uri) => {
+      if (!shouldOpenTerminalLink(event)) return;
       void openExternalUrl(uri, () => term.focus());
     }),
   );
