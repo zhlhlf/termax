@@ -1,8 +1,8 @@
 name: Release
 
-# Pushes to main publish a rolling prerelease tagged v<version>-pre so they
-# never overwrite a published stable release. Push a v<version> tag, or run
-# this workflow with channel=stable, to publish the stable release.
+# Pushes to main and manual runs publish the rolling prerelease tagged
+# v<version>-pre so they never overwrite a published stable release. Push a
+# v<version> tag to publish the stable release.
 on:
   push:
     branches:
@@ -10,18 +10,9 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
-    inputs:
-      channel:
-        description: "Release channel"
-        required: true
-        default: prerelease
-        type: choice
-        options:
-          - prerelease
-          - stable
 
 concurrency:
-  group: release-${{ github.ref }}-${{ inputs.channel }}
+  group: release-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -105,12 +96,11 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
-          DISPATCH_CHANNEL: ${{ inputs.channel }}
         run: |
           version=$(node -p 'require("./package.json").version')
 
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            channel="${DISPATCH_CHANNEL:-prerelease}"
+            channel=prerelease
           elif [[ "$REF_TYPE" == "tag" ]]; then
             if [[ "$REF_NAME" == "v${version}" ]]; then
               channel=stable
