@@ -34,6 +34,7 @@ import {
   installSelectionHighlight,
   suppressNativeSelectionPaint,
 } from "./selectionHighlight";
+import { TERMINAL_WORD_SEPARATOR } from "./wordSeparator";
 import {
   readTerminalClipboard,
   writeTerminalClipboard,
@@ -252,6 +253,7 @@ function termOptions() {
     screenReaderMode: prefs.terminalScreenReader,
     allowProposedApi: true,
     allowTransparency: true,
+    wordSeparator: TERMINAL_WORD_SEPARATOR,
     minimumContrastRatio: bgActive(prefs) ? MCR_BG_ACTIVE : MCR_BG_INACTIVE,
   };
 }
