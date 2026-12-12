@@ -73,4 +73,4 @@ Tabs and panes contain terminal leaves only. New tabs open a terminal directly.
 - Terminal input sends CR (`\r`) for Enter.
 - Windows shell priority is PowerShell 7, Windows PowerShell, then cmd. Unix uses the selected shell resolved from the user environment.
 - The updater, window state, autostart, clipboard, opener, OS metadata, log, process, and store plugins remain wired only where needed.
-- Installers do not register Terax as a default handler for user files.
+- Installers do not register Terax as a default handler, shell verb, or Explorer context menu entry.

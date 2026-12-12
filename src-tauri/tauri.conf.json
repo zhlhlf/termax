@@ -86,8 +86,7 @@
           "English"
         ],
         "displayLanguageSelector": false,
-        "installerIcon": "icons/icon.ico",
-        "installerHooks": "./installer-hooks.nsh"
+        "installerIcon": "icons/icon.ico"
       }
     },
     "category": "DeveloperTool",
