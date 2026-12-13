@@ -34,7 +34,10 @@ import {
   installSelectionHighlight,
   suppressNativeSelectionPaint,
 } from "./selectionHighlight";
-import { TERMINAL_WORD_SEPARATOR } from "./wordSeparator";
+import {
+  installTerminalWordSeparator,
+  TERMINAL_WORD_SEPARATOR,
+} from "./wordSeparator";
 import {
   readTerminalClipboard,
   writeTerminalClipboard,
@@ -371,6 +374,7 @@ function createSlot(): Slot {
   host.setAttribute("data-terax-slot", String(slots.length));
   getRecycler().appendChild(host);
   term.open(host);
+  installTerminalWordSeparator(term);
   installCellBackgroundOpacityInDom(term);
   const disposeSelectionHighlight = installSelectionHighlight(term);
 
