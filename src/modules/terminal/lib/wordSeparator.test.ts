@@ -34,6 +34,10 @@ describe("TERMINAL_WORD_SEPARATOR", () => {
     expect(TERMINAL_WORD_SEPARATOR).not.toContain(":");
   });
 
+  it("breaks on ASCII equals so the right side is not selected", () => {
+    expect(TERMINAL_WORD_SEPARATOR).toContain("=");
+  });
+
   it("breaks on full-width punctuation so the right side is not selected", () => {
     expect(TERMINAL_WORD_SEPARATOR).toContain("\uFF1A");
     expect(TERMINAL_WORD_SEPARATOR).toContain("\uFF0C");
